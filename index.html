@@ -3,59 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#1a5fb4" />
-  <meta name="description" content="轰炸遂中 · 江西省遂川中学 3D 校园大冒险网页版！1:1 还原第一教学楼天文台、图书馆、综合楼、新旧校门、蓝黄看台与大食堂，点击即玩！" />
-  <title>遂中大冒险 · 轰炸遂川中学</title>
+  <meta name="theme-color" content="#1458b0" />
+  <meta name="description" content="遂中大冒险 · 轰炸遂川中学 3D 校园网页版！实景还原第一教学楼天文台、图书馆、综合楼、新旧校门、蓝黄操场看台、大食堂与高三教室，支持跑车漂移、单车漫游、火箭轰炸、四季雪景樱花与微信自动横屏！" />
+  <title>遂中大冒险 · 江西省遂川中学</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c8372d'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ffd54f' font-family='serif' font-weight='bold'%3E遂%3C/text%3E%3C/svg%3E" />
 </head>
 <body>
   <div id="app">
     <canvas id="game-canvas"></canvas>
 
-    <!-- Title / Welcome Overlay (Quick 1-click entry, shows live 3D campus behind!) -->
-    <div id="start-overlay" class="overlay">
-      <div class="start-card">
-        <div class="school-crest">江西省遂川中学 · 始建于1938</div>
-        <h1 class="start-title">轰炸遂中 <span class="title-sub">3D 校园大冒险</span></h1>
-        <p class="start-motto">校训：堂堂正正做人 · 踏踏实实做事</p>
-        <div class="start-highlights">
-          <span>🔭 第一教学楼天文台</span>
-          <span>📚 红白图书馆</span>
-          <span>🏛️ 新旧双校门</span>
-          <span>🏟️ 蓝黄操场看台</span>
-          <span>🍜 浅青大食堂</span>
-          <span>🤖 巡逻机对抗</span>
+    <!-- Top-Left: Brand Title, Active Mission Pill & Quick Action Chips -->
+    <div id="hud-top-left" class="hud-layer">
+      <div class="brand-title">遂中大冒险 <span class="brand-sub">江西省遂川中学</span></div>
+      <button id="mission-pill" class="mission-pill" title="点击打开任务地图 (M)">
+        <span class="mission-icon">🧭</span>
+        <div class="mission-meta">
+          <div class="mission-head">
+            <strong id="mission-title">自由探索</strong>
+            <span id="mission-timer" class="mission-timer hidden"></span>
+          </div>
+          <div id="mission-detail" class="mission-detail">按 F 驾跑车 · 按 2 火箭筒 · 点地图选任务</div>
         </div>
-        <div class="start-actions">
-          <button id="btn-start-play" class="btn-primary">🚀 立即进入遂中校园</button>
-          <button id="btn-start-tour" class="btn-secondary">🦅 航拍俯瞰模式</button>
-        </div>
-        <p class="start-tip">电脑：WASD 移动 · 拖动瞄准 · 左键/K 发射 · J 脉冲 · 2 收起 · M 重建<br/>手机/微信：竖屏打开也会自动转为横屏，横握手机即可用虚拟摇杆畅玩！</p>
+        <span id="mission-dist" class="mission-dist hidden">0m</span>
+      </button>
+      <div class="chip-row">
+        <button id="chip-car" class="action-chip" title="召唤/驾驶 泉江 GT (R/F)">🏎️ 跑车 <kbd>R</kbd></button>
+        <button id="chip-bike" class="action-chip" title="骑行/收起校园单车 (Y)">🚲 单车 <kbd>Y</kbd></button>
+        <button id="chip-rpg" class="action-chip" title="装备/收起火箭筒 (2)">🚀 火箭筒 <kbd>2</kbd></button>
+        <button id="chip-ammo" class="action-chip hidden" title="切换单发/集束火箭 (3)">💥 <span id="chip-ammo-text">单发</span> <kbd>3</kbd></button>
+      </div>
+      <div class="chip-row">
+        <button id="chip-classroom" class="action-chip chip-teal" title="进入/走出高三(1)班教室 (L)">🏫 进教室 <kbd>L</kbd></button>
+        <button id="chip-rebuild" class="action-chip chip-emerald" title="一键重建全部校园建筑 (M)">🏗️ 重建 <kbd>M</kbd></button>
       </div>
     </div>
 
-    <!-- Top-Left: Campus Minimap & Destruction Progress -->
-    <div id="hud-top-left" class="hud-hidden">
-      <div class="minimap-shell" id="minimap-shell" title="点击打开校园导览与传送 (Tab)">
-        <canvas id="minimap-canvas" width="164" height="148"></canvas>
-        <div class="minimap-footer">
-          <span id="zone-label">中心升旗广场</span>
-          <span class="minimap-tab-hint">Tab 导览</span>
-        </div>
-      </div>
-      <div class="progress-pill">
-        <div class="progress-text">
-          <span>🏫 建筑倒塌</span>
-          <strong id="destroyed-count">0 / 16</strong>
-        </div>
-        <div class="progress-track">
-          <div id="destroyed-bar" class="progress-fill" style="width: 0%"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Top-Center: Patrol Drone Alert & Building Collapse Toast (Matches reference game!) -->
-    <div id="hud-top-center" class="hud-hidden">
+    <!-- Top-Center: Patrol Drone Bar, Collapse Toast & Broadcast -->
+    <div id="hud-top-center" class="hud-layer">
       <div id="drone-banner" class="banner-pill hidden">
         <div class="banner-title">巡逻机追踪中 · J 脉冲</div>
         <div class="drone-bar-track">
@@ -66,28 +50,55 @@
       <div id="broadcast-ticker" class="broadcast-pill hidden">📢 校园广播</div>
     </div>
 
-    <!-- Top-Right: Coins, Wanted Stars, Quick Tool Buttons (Matches reference game!) -->
-    <div id="hud-top-right" class="hud-hidden">
-      <div class="score-cluster">
-        <div class="coin-row">
-          <span class="coin-icon">🪙</span>
-          <span id="coin-value">0</span>
-        </div>
-        <div id="star-row" class="star-row" aria-label="警戒星级">☆☆☆☆☆</div>
+    <!-- Top-Right: Circular Icon Controls + Coins + Stars + Wanted Meter -->
+    <div id="hud-top-right" class="hud-layer">
+      <div class="icon-toolbar">
+        <button id="btn-weather" class="circle-btn" title="切换主题：晴空/樱花/雪景/夜景 (T)">☀️</button>
+        <button id="btn-camera" class="circle-btn" title="切换视角：越肩/漫游/航拍 (V)">🎥</button>
+        <button id="btn-orient" class="circle-btn hidden" title="切换横屏/竖屏">🔄</button>
+        <button id="btn-fullscreen" class="circle-btn" title="全屏横屏">⛶</button>
+        <button id="btn-audio" class="circle-btn" title="音效开关 (B)">🔊</button>
+        <button id="btn-menu" class="circle-btn" title="游戏菜单 / 地图 / 车库 (Esc)">☰</button>
       </div>
-      <div class="quick-tools">
-        <button id="btn-weather" class="tool-btn" title="切换天色 (T)">☀️ 晴空</button>
-        <button id="btn-camera" class="tool-btn" title="切换视角 (V)">🎥 越肩</button>
-        <button id="btn-map" class="tool-btn" title="校园导览与传送 (Tab)">🗺️ 导览</button>
-        <button id="btn-orient" class="tool-btn" title="切换横屏/竖屏旋转">🔄 横屏</button>
-        <button id="btn-fullscreen" class="tool-btn" title="全屏横屏">⛶</button>
-        <button id="btn-touch" class="tool-btn" title="显示/隐藏虚拟触控手柄">📱</button>
-        <button id="btn-audio" class="tool-btn" title="音效开关">🔊</button>
+      <div class="score-panel">
+        <div class="coin-line">
+          <span class="coin-badge">🪙</span>
+          <span id="coin-value">00000</span>
+        </div>
+        <div class="meta-line">
+          <span id="star-collect-badge" class="star-collect">★ 0/15</span>
+          <span id="destroy-badge" class="destroy-badge">💥 0/16</span>
+        </div>
+        <div id="star-row" class="wanted-row" title="警戒等级">☆☆☆☆☆</div>
       </div>
     </div>
 
-    <!-- Center Crosshair + Target Building HP Pill (Exact match to friend's video!) -->
-    <div id="crosshair-wrap" class="hud-hidden">
+    <!-- Bottom-Left: Circular Architectural Radar Minimap -->
+    <div id="hud-bottom-left" class="hud-layer">
+      <div id="minimap-wrap" class="circular-minimap" title="点击打开校园任务地图 (M)">
+        <canvas id="minimap-canvas" width="152" height="152"></canvas>
+        <span class="compass-n">N</span>
+      </div>
+      <div id="zone-pill" class="zone-pill">📍 遂川中学 · 升旗广场</div>
+    </div>
+
+    <!-- Bottom-Right: Energy/Nitro Bar, Speedometer & Task Map Button -->
+    <div id="hud-bottom-right" class="hud-layer">
+      <div id="speed-pill" class="speed-pill hidden">
+        <strong id="speed-value">000</strong>
+        <span>km/h</span>
+      </div>
+      <div class="energy-bar-shell">
+        <span class="energy-bolt">⚡</span>
+        <div class="energy-track">
+          <div id="energy-fill" class="energy-fill" style="width: 100%"></div>
+        </div>
+      </div>
+      <button id="btn-open-map" class="map-pill-btn">🗺️ 任务地图 <kbd>M</kbd></button>
+    </div>
+
+    <!-- Center Crosshair + Building HP Pill (Only shown when RPG equipped) -->
+    <div id="crosshair-wrap" class="hud-layer hidden">
       <div id="crosshair" class="crosshair">
         <div class="ch-ring"></div>
         <div class="ch-h ch-l"></div>
@@ -103,51 +114,137 @@
       <div id="hit-marker" class="hit-marker hidden"></div>
     </div>
 
-    <!-- Bottom Control Hint Bar (Exact dark glass pill style from friend's video!) -->
-    <div id="hud-bottom" class="hud-hidden">
+    <!-- Bottom Center Desktop Hints Bar -->
+    <div id="hud-bottom-center" class="hud-layer">
       <div class="controls-bar" id="controls-bar">
-        <span class="ctrl-item"><kbd>WASD</kbd> 移动</span>
+        <span class="ctrl-item"><kbd>WASD</kbd> 移动/驾驶</span>
         <span class="ctrl-item"><kbd>拖动</kbd> 瞄准</span>
         <span class="ctrl-item"><kbd>左键/K</kbd> 发射</span>
+        <span class="ctrl-item"><kbd>F</kbd> 驾车</span>
         <span class="ctrl-item"><kbd>J</kbd> 脉冲</span>
-        <span class="ctrl-item"><kbd>2</kbd> <span id="weapon-toggle-label">收起</span></span>
-        <span class="ctrl-item"><kbd>3</kbd> <span id="ammo-mode-label">集束弹</span></span>
-        <span class="ctrl-item"><kbd>I/O</kbd> 俯仰</span>
-        <span class="ctrl-item"><kbd>M</kbd> 重建</span>
+        <span class="ctrl-item"><kbd>2</kbd> 火箭筒</span>
+        <span class="ctrl-item"><kbd>L</kbd> 教室</span>
+        <span class="ctrl-item"><kbd>T</kbd> 四季</span>
+        <span class="ctrl-item"><kbd>M</kbd> 地图/重建</span>
       </div>
     </div>
 
-    <!-- Mobile Touch Controls (Shown automatically on touch devices or toggled) -->
+    <!-- Mobile Adaptive Touch Controls (Switches between Foot & Driving modes!) -->
     <div id="mobile-controls" class="mobile-controls hidden">
       <div id="joystick-zone" class="joystick-zone">
         <div class="joystick-base">
           <div id="joystick-knob" class="joystick-knob"></div>
         </div>
       </div>
-      <div class="mobile-actions">
+      <!-- Foot Mode Buttons -->
+      <div id="mobile-foot-actions" class="mobile-actions">
         <button id="m-fire" class="m-btn m-btn-fire">🚀<br/>发射</button>
         <button id="m-pulse" class="m-btn m-btn-pulse">⚡<br/>脉冲</button>
-        <button id="m-cluster" class="m-btn m-btn-sub">💥<br/>模式</button>
-        <button id="m-jump" class="m-btn m-btn-sub">⬆<br/>跳跃</button>
-        <button id="m-weapon" class="m-btn m-btn-sub">🎒<br/>收起</button>
+        <button id="m-car" class="m-btn m-btn-gold">🏎️<br/>驾车</button>
+        <button id="m-jump" class="m-btn">⬆<br/>跳跃</button>
+        <button id="m-ammo" class="m-btn">💥<br/>弹种</button>
         <button id="m-rebuild" class="m-btn m-btn-rebuild">🏗️<br/>重建</button>
+      </div>
+      <!-- Driving / Riding Mode Buttons -->
+      <div id="mobile-drive-actions" class="mobile-actions hidden">
+        <button id="m-nitro" class="m-btn m-btn-fire">🔥<br/>氮气</button>
+        <button id="m-drift" class="m-btn m-btn-gold">💨<br/>漂移</button>
+        <button id="m-exit-veh" class="m-btn m-btn-pulse">🚶<br/>下车</button>
+        <button id="m-drive-pulse" class="m-btn">⚡<br/>脉冲</button>
+        <button id="m-drive-reset" class="m-btn">🔄<br/>召唤</button>
+        <button id="m-drive-map" class="m-btn m-btn-rebuild">🗺️<br/>地图</button>
       </div>
     </div>
 
-    <!-- Campus Landmark Directory / Fast-Travel Modal (Tab) -->
-    <div id="campus-modal" class="modal hidden">
+    <!-- 3-Tab Game Menu Modal (任务地图 / 车库改装 / 操作说明) -->
+    <div id="game-menu-modal" class="modal hidden">
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2>🏫 江西省遂川中学 · 校园导览图</h2>
-            <p class="modal-sub">川江路12号 · 泉江河畔 · 点击任意地标立刻传送打卡或爆破</p>
+            <h2>🏫 遂中大冒险 · 游戏菜单</h2>
+            <p class="modal-sub" id="menu-progress-sub">★ 0 / 15 金星 · 💥 0 / 16 爆破 · 🪙 0 金币</p>
+          </div>
+          <div class="tab-bar">
+            <button class="tab-btn active" data-tab="map">🗺️ 任务地图</button>
+            <button class="tab-btn" data-tab="garage">🏎️ 车库改装</button>
+            <button class="tab-btn" data-tab="guide">📖 操作说明</button>
           </div>
           <button id="btn-close-modal" class="modal-close">✕</button>
         </div>
-        <div id="landmark-grid" class="landmark-grid"></div>
-        <div class="modal-footer">
-          <button id="btn-modal-rebuild" class="btn-secondary">🏗️ 一键重建全校 (M)</button>
-          <button id="btn-modal-resume" class="btn-primary">继续游玩</button>
+
+        <!-- Tab 1: Interactive Campus Blueprint + Missions + Fast Travel -->
+        <div id="tab-map" class="tab-pane">
+          <div class="map-split">
+            <div class="blueprint-box">
+              <div class="blueprint-head">
+                <span>江西省遂川中学平面图（点击任意处设标点）</span>
+                <button id="btn-clear-wp" class="mini-btn">清除标点</button>
+              </div>
+              <canvas id="big-map-canvas" width="420" height="320"></canvas>
+              <div class="blueprint-legend">
+                <span>★ 金星</span><span>◆ 目标</span><span>🏎️ 跑车</span><span>🚲 单车</span><span>🏫 建筑</span>
+              </div>
+            </div>
+            <div class="mission-list-box">
+              <div class="section-label">🎯 遂中特色任务</div>
+              <div id="mission-cards" class="mission-cards"></div>
+              <div class="mission-footer-btns">
+                <button id="btn-free-roam" class="mini-btn">取消任务 · 自由探索</button>
+                <button id="btn-menu-rebuild" class="mini-btn mini-emerald">🏗️ 一键重建全校</button>
+              </div>
+            </div>
+          </div>
+          <div class="section-label" style="margin-top: 12px;">📍 场景直达（点击立刻传送）</div>
+          <div id="teleport-chips" class="teleport-chips"></div>
+        </div>
+
+        <!-- Tab 2: Garage (6 Suichuan Car Paints + 3-Tier Engine Upgrade) -->
+        <div id="tab-garage" class="tab-pane hidden">
+          <div class="garage-banner">
+            <div>
+              <h3>🏎️ 遂中超跑 · 泉江 GT（赣D·SC1938）</h3>
+              <p>收集金星、完成校园任务或轰炸地标赢取金币，解锁专属车漆与高阶引擎！</p>
+            </div>
+            <div class="garage-coins">🪙 <strong id="garage-coin-display">0</strong></div>
+          </div>
+          <div class="section-label">🎨 车漆涂装（150 金币解锁）</div>
+          <div id="paint-grid" class="paint-grid"></div>
+          <div class="section-label" style="margin-top: 16px;">⚙️ 引擎动力升级（每级 200 金币）</div>
+          <div class="engine-card">
+            <div>
+              <strong id="engine-level-title">当前引擎：原厂 Lv.0（极速 86 km/h）</strong>
+              <p id="engine-level-desc">升级引擎可大幅提升「泉江 GT」极速与氮气推力，轻松飞跃校园跳台！</p>
+            </div>
+            <button id="btn-upgrade-engine" class="btn-primary">升级引擎 (🪙 200)</button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Controls & Settings -->
+        <div id="tab-guide" class="tab-pane hidden">
+          <div class="settings-row">
+            <label class="toggle-chip">
+              <input type="checkbox" id="chk-patrol" checked />
+              <span>🤖 开启教导处巡逻机追踪（N）</span>
+            </label>
+            <button id="btn-photo-mode" class="mini-btn">📸 纯净拍照模式（按 H 恢复）</button>
+            <button id="btn-reset-save" class="mini-btn mini-danger">重置本地存档</button>
+          </div>
+          <div class="guide-grid">
+            <div class="guide-block">
+              <h4>🚶 步行与爆破</h4>
+              <p><kbd>WASD</kbd> 移动 · <kbd>Shift</kbd> 冲刺 · <kbd>Space</kbd> 跳跃</p>
+              <p><kbd>2</kbd> 取出/收起火箭筒 · <kbd>3</kbd> 切换单发/集束弹</p>
+              <p><kbd>左键 / K</kbd> 发射火箭 · <kbd>J</kbd> EMP 脉冲瘫痪巡逻机与机器人</p>
+              <p><kbd>L</kbd> 进出第一教学楼高三（1）班 3D 教室</p>
+            </div>
+            <div class="guide-block">
+              <h4>🏎️ 载具与探索</h4>
+              <p><kbd>R</kbd> 召唤「泉江 GT」超跑 · <kbd>F</kbd> 上下车</p>
+              <p><kbd>Shift</kbd> 氮气喷射 · <kbd>Space</kbd> 手刹漂移 · 冲上跳台飞跃赢金币</p>
+              <p><kbd>Y</kbd> 随时召唤/下车校园单车</p>
+              <p><kbd>T</kbd> 切换晴空 / 樱花 / 雪景 / 晚自习夜景 · <kbd>V</kbd> 切换视角</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -157,21 +254,24 @@
       <div class="modal-card victory-card">
         <div class="victory-badge">🏆 遂中首席爆破大师</div>
         <h2>全校 16 栋地标已全部夷为平地！</h2>
-        <p class="victory-sub">放心，按 M 键一秒原样复原咱大遂中，明天照常早自习 😏</p>
+        <p class="victory-sub">放心，一键就能把咱大遂中原样复原，明天照常早自习 😏</p>
         <div class="victory-stats">
           <div class="stat-box"><span>总金币</span><strong id="v-coins">0</strong></div>
-          <div class="stat-box"><span>发射火箭</span><strong id="v-rockets">0</strong></div>
+          <div class="stat-box"><span>金星收集</span><strong id="v-stars">0/15</strong></div>
           <div class="stat-box"><span>击退巡逻机</span><strong id="v-drones">0</strong></div>
           <div class="stat-box"><span>用时</span><strong id="v-time">0s</strong></div>
         </div>
         <div class="victory-actions">
-          <button id="btn-victory-rebuild" class="btn-primary">🏗️ 一键重建再炸一次 (M)</button>
-          <button id="btn-victory-close" class="btn-secondary">留下来逛废墟</button>
+          <button id="btn-victory-rebuild" class="btn-primary">🏗️ 一键重建校园</button>
+          <button id="btn-victory-close" class="btn-secondary">继续逛校园</button>
         </div>
       </div>
     </div>
 
-    <!-- Flash / Damage / EMP screen tint overlay -->
+    <!-- Photo Mode Exit Pill -->
+    <button id="btn-exit-photo" class="photo-exit-pill hidden">📸 纯净拍照模式中 · 点此或按 H 显示界面</button>
+
+    <!-- Flash / EMP Screen FX -->
     <div id="screen-fx" class="screen-fx"></div>
   </div>
   <script type="module" src="/src/main.ts"></script>

@@ -1,15 +1,7 @@
-import type { LandmarkSpec } from '../types';
+import type { CarPaintOption, JumpRampSpec, LandmarkSpec, MissionSpec } from '../types';
 
 /**
  * 江西省遂川中学（川江路12号·泉江河畔）16处实景地标建筑规划表
- * 坐标系约定：
- *   -Z 为北（泉江河方向）
- *   +Z 为南（新南大门“立德树人”广场、二三号教学楼方向）
- *   -X 为西（400米标准操场与蓝黄看台、老校门、综合楼方向）
- *   +X 为东（第一教学楼天文台、实验楼、学生大食堂、红蓝宿舍区、老水塔方向）
- *
- * 玩家默认出生在中心升旗广场 (0, 0, 12)，正朝东偏北直视标志性的【第一教学楼天文台主楼】，
- * 左侧是【图书馆】与【新南大门】，身后与西北是【百年古樟林】、【综合楼】与【400米操场蓝黄看台】。
  */
 export const CAMPUS_LANDMARKS: LandmarkSpec[] = [
   {
@@ -17,10 +9,10 @@ export const CAMPUS_LANDMARKS: LandmarkSpec[] = [
     name: '第一教学楼',
     shortName: '一教·天文台',
     category: 'teaching',
-    description: '遂中头号地标！U形米白大楼、标志性银色天文台圆顶、弧形蓝绿玻璃幕墙、红白艺术浮雕、白色拱形连廊与升旗台。',
+    description: '遂中头号地标！U形米白大楼、标志性银色天文台圆顶、弧形蓝绿玻璃幕墙、红白艺术浮雕、白色拱形连廊与大理石升旗台。',
     x: 24,
     z: -4,
-    rotY: -Math.PI / 2, // 面向西（朝中心升旗广场）
+    rotY: -Math.PI / 2,
     width: 34,
     depth: 26,
     height: 23,
@@ -28,7 +20,7 @@ export const CAMPUS_LANDMARKS: LandmarkSpec[] = [
     rewardCoins: 500,
     rubbleColors: [0xeae0cc, 0xb83c2e, 0x3b7a75, 0xc0c8d2],
     minimapColor: '#f59e0b',
-    teleportPos: [-8, 0, -4],
+    teleportPos: [-12, 0, -4],
     teleportYaw: -Math.PI / 2,
     collapseQuote: '📢 校园广播：第一教学楼天文台塌了！今天高三晚自习和月考全部取消！',
   },
@@ -40,7 +32,7 @@ export const CAMPUS_LANDMARKS: LandmarkSpec[] = [
     description: '中心广场西南侧的六层红白现代大楼，中央深绿玻璃幕墙与屋顶白色框架廊架，“图书馆”红字醒目。',
     x: -14,
     z: 28,
-    rotY: 0, // 面向北/南双面采光，主立面朝广场与南门
+    rotY: 0,
     width: 24,
     depth: 14,
     height: 20,
@@ -68,7 +60,7 @@ export const CAMPUS_LANDMARKS: LandmarkSpec[] = [
     rewardCoins: 280,
     rubbleColors: [0xd5d8dc, 0xc6332a, 0x274c6b, 0xb48a4e],
     minimapColor: '#fbbf24',
-    teleportPos: [-36, 0, 82],
+    teleportPos: [-36, 0, 84],
     teleportYaw: 0,
     collapseQuote: '📢 校园广播：新南大门和“立德树人”门楼被炸平，保安大叔拿着对讲机傻眼了！',
   },
@@ -108,7 +100,7 @@ export const CAMPUS_LANDMARKS: LandmarkSpec[] = [
     rewardCoins: 360,
     rubbleColors: [0xf2f3f6, 0xc84b31, 0x4aa3a0],
     minimapColor: '#f97316',
-    teleportPos: [-54, 0, -8],
+    teleportPos: [-54, 0, -6],
     teleportYaw: 0,
     collapseQuote: '📢 校园广播：综合楼倒塌！教务处成绩单随风飘向泉江河！',
   },
@@ -268,7 +260,7 @@ export const CAMPUS_LANDMARKS: LandmarkSpec[] = [
     rewardCoins: 300,
     rubbleColors: [0x2574b8, 0xe8b923, 0xe5e7eb],
     minimapColor: '#3b82f6',
-    teleportPos: [-64, 0, -78],
+    teleportPos: [-64, 0, -82],
     teleportYaw: Math.PI,
     collapseQuote: '📢 校园广播：蓝黄操场看台被炸平！跑操和1000米体测暂停一周！',
   },
@@ -328,7 +320,7 @@ export const CAMPUS_LANDMARKS: LandmarkSpec[] = [
     rewardCoins: 240,
     rubbleColors: [0x9aa3ab, 0x2b82c9, 0xdce1e6],
     minimapColor: '#a78bfa',
-    teleportPos: [65, 0, -16],
+    teleportPos: [64, 0, -24],
     teleportYaw: -Math.PI / 2,
     collapseQuote: '📢 校园广播：老水塔和大喇叭洗衣房飞天了，全校瞬间进入水帘洞模式！',
   },
@@ -345,5 +337,127 @@ export const PLAYER_SPAWN = {
   x: -14,
   y: 0,
   z: -4,
-  yaw: -Math.PI / 2, // Face east directly toward 第一教学楼 + Silver Observatory Dome!
+  yaw: -Math.PI / 2,
 };
+
+/**
+ * 车库 6 款遂川主题超跑涂装（支持金币解锁并存档）
+ */
+export const CAR_PAINTS: CarPaintOption[] = [
+  { id: 'suizhong-red', name: '遂中红', hex: 0xd92d27, cssColor: '#d92d27', price: 0 },
+  { id: 'quanjiang-blue', name: '泉江蓝', hex: 0x1d84e8, cssColor: '#1d84e8', price: 150 },
+  { id: 'kumquat-gold', name: '金桔黄', hex: 0xf5b31a, cssColor: '#f5b31a', price: 150 },
+  { id: 'tea-mint', name: '狗牯脑绿', hex: 0x22c58b, cssColor: '#22c58b', price: 150 },
+  { id: 'sakura-pink', name: '樱花粉', hex: 0xf472b6, cssColor: '#f472b6', price: 150 },
+  { id: 'moon-white', name: '月光白', hex: 0xf1f5f9, cssColor: '#f1f5f9', price: 150 },
+];
+
+/**
+ * 4 座校园飞车特技跳台（驾车飞跃 +60 金币）
+ */
+export const CAMPUS_RAMPS: JumpRampSpec[] = [
+  { id: 'ramp-plaza', x: -16, z: 16, rotY: Math.PI / 2, width: 4.8, length: 8.5, height: 1.85 },
+  { id: 'ramp-track', x: -58, z: -78, rotY: -Math.PI / 2, width: 5.0, length: 9.0, height: 2.0 },
+  { id: 'ramp-east', x: 42, z: 22, rotY: 0, width: 4.8, length: 8.5, height: 1.85 },
+  { id: 'ramp-south', x: -14, z: 58, rotY: Math.PI / 2, width: 4.8, length: 8.5, height: 1.85 },
+];
+
+/**
+ * 全校 15 枚旋转金星章收集点（每枚 +50 金币，持久化存档）
+ */
+export const CAMPUS_STARS: Array<{ id: string; label: string; x: number; y: number; z: number }> = [
+  { id: 'star-01', label: '升旗广场中轴', x: 2, y: 1.35, z: -4 },
+  { id: 'star-02', label: '第一教学楼红毯台阶', x: 9.5, y: 2.8, z: -4 },
+  { id: 'star-03', label: '图书馆前广场', x: -14, y: 1.35, z: 42 },
+  { id: 'star-04', label: '立德树人校训石', x: -36, y: 1.35, z: 75 },
+  { id: 'star-05', label: '老校门大道', x: -72, y: 1.35, z: -16 },
+  { id: 'star-06', label: '综合楼圆形花坛', x: -54, y: 1.8, z: -19 },
+  { id: 'star-07', label: '古樟林先贤雕像', x: -20, y: 1.5, z: -13 },
+  { id: 'star-08', label: '书香楼假山前', x: -1, y: 1.35, z: -32 },
+  { id: 'star-09', label: '400米足球场中圈', x: -64, y: 1.35, z: -78 },
+  { id: 'star-10', label: '西区篮球场', x: -74, y: 1.35, z: -40 },
+  { id: 'star-11', label: '南区篮球场', x: 4, y: 1.35, z: 52 },
+  { id: 'star-12', label: '大食堂门廊前', x: 56, y: 1.35, z: 12 },
+  { id: 'star-13', label: '实验楼林荫道', x: 50, y: 1.35, z: -4 },
+  { id: 'star-14', label: '浅蓝江畔宿舍前', x: 28, y: 1.35, z: -36 },
+  { id: 'star-15', label: '老水塔洗衣房', x: 74, y: 1.35, z: -24 },
+];
+
+/**
+ * 5 大遂中特色校园任务
+ */
+export const CAMPUS_MISSIONS: MissionSpec[] = [
+  {
+    id: 'first-drive',
+    title: '初次试驾',
+    shortDesc: '驾驶「泉江 GT」从升旗广场出发，连穿 5 个金色光圈直冲 400 米操场！',
+    reward: 200,
+    type: 'drive_rings',
+    startPos: [-8, 0, 12],
+    startYaw: Math.PI / 2,
+    needCar: true,
+    checkpoints: [
+      { x: -26, z: 16, label: '图书馆大道' },
+      { x: -26, z: -16, label: '古樟林路口' },
+      { x: -54, z: -16, label: '综合楼花坛' },
+      { x: -42, z: -64, label: '操场入口' },
+      { x: -64, z: -78, label: '400米足球场中圈' },
+    ],
+  },
+  {
+    id: 'campus-tour-race',
+    title: '环校飞驰',
+    shortDesc: '90 秒限时环绕遂中全校打卡 8 个地标光圈，善用 Shift 氮气冲刺！',
+    reward: 450,
+    type: 'time_trial',
+    timeLimit: 90,
+    startPos: [-36, 0, 78],
+    startYaw: 0,
+    needCar: true,
+    checkpoints: [
+      { x: -36, z: 50, label: '新南大门广场' },
+      { x: -4, z: 18, label: '中心大道' },
+      { x: 42, z: 18, label: '东区主路' },
+      { x: 54, z: 12, label: '学生大食堂' },
+      { x: 42, z: -34, label: '江畔林荫道' },
+      { x: -1, z: -34, label: '书香楼前' },
+      { x: -64, z: -76, label: '400米标准操场' },
+      { x: -70, z: -16, label: '川江路老校门' },
+    ],
+  },
+  {
+    id: 'canteen-delivery',
+    title: '一份热饭',
+    shortDesc: '刚下晚自习！从大食堂打包热乎遂川板鸭盒饭，火速送到红砖宿舍和南区篮球场！',
+    reward: 320,
+    type: 'delivery',
+    timeLimit: 75,
+    startPos: [54, 0, 12],
+    startYaw: 0,
+    checkpoints: [
+      { x: 60, z: -30, label: '红砖宿舍楼下' },
+      { x: 28, z: -34, label: '浅蓝宿舍楼' },
+      { x: 4, z: 48, label: '南区篮球场' },
+    ],
+  },
+  {
+    id: 'evade-patrol',
+    title: '甩掉教导处',
+    shortDesc: '3星警戒启动！用漂移、氮气和 J 键 EMP 脉冲甩开巡逻机坚持 25 秒！',
+    reward: 500,
+    type: 'evade',
+    timeLimit: 25,
+    startPos: [42, 0, 4],
+    startYaw: 0,
+    needCar: true,
+  },
+  {
+    id: 'defend-observatory',
+    title: '保卫天文台',
+    shortDesc: '失控巡逻机器人正在围攻第一教学楼天文台！用 J 键 EMP 脉冲或火箭筒击毁 3 波机器人！',
+    reward: 600,
+    type: 'defend',
+    startPos: [-8, 0, -4],
+    startYaw: -Math.PI / 2,
+  },
+];

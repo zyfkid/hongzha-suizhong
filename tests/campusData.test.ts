@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CAMPUS_BOUNDS, CAMPUS_LANDMARKS, PLAYER_SPAWN } from '../src/world/campusData';
+import {
+  CAMPUS_BOUNDS,
+  CAMPUS_LANDMARKS,
+  CAMPUS_MISSIONS,
+  CAMPUS_RAMPS,
+  CAMPUS_STARS,
+  CAR_PAINTS,
+  PLAYER_SPAWN,
+} from '../src/world/campusData';
 
 describe('Suichuan Middle School campus data integrity', () => {
   it('defines 16 distinct landmarks with unique IDs and positive HP/rewards', () => {
@@ -57,6 +65,51 @@ describe('Suichuan Middle School campus data integrity', () => {
         const overlapX = a.minX < b.maxX && a.maxX > b.minX;
         const overlapZ = a.minZ < b.maxZ && a.maxZ > b.minZ;
         expect(overlapX && overlapZ, `Overlap between ${a.id} and ${b.id}`).toBe(false);
+      }
+    }
+  });
+
+  it('defines 15 collectible stars, 4 jump ramps, 6 car paints, and 5 valid missions', () => {
+    expect(CAMPUS_STARS.length).toBe(15);
+    expect(new Set(CAMPUS_STARS.map((s) => s.id)).size).toBe(15);
+    for (const s of CAMPUS_STARS) {
+      expect(s.x).toBeGreaterThan(CAMPUS_BOUNDS.minX);
+      expect(s.x).toBeLessThan(CAMPUS_BOUNDS.maxX);
+      expect(s.z).toBeGreaterThan(CAMPUS_BOUNDS.minZ);
+      expect(s.z).toBeLessThan(CAMPUS_BOUNDS.maxZ);
+      expect(s.y).toBeGreaterThan(0.5);
+    }
+
+    expect(CAMPUS_RAMPS.length).toBe(4);
+    expect(new Set(CAMPUS_RAMPS.map((r) => r.id)).size).toBe(4);
+    for (const r of CAMPUS_RAMPS) {
+      expect(r.x).toBeGreaterThan(CAMPUS_BOUNDS.minX);
+      expect(r.x).toBeLessThan(CAMPUS_BOUNDS.maxX);
+      expect(r.z).toBeGreaterThan(CAMPUS_BOUNDS.minZ);
+      expect(r.z).toBeLessThan(CAMPUS_BOUNDS.maxZ);
+      expect(r.height).toBeGreaterThan(1);
+    }
+
+    expect(CAR_PAINTS.length).toBe(6);
+    expect(CAR_PAINTS[0].price).toBe(0);
+    expect(new Set(CAR_PAINTS.map((p) => p.id)).size).toBe(6);
+
+    expect(CAMPUS_MISSIONS.length).toBe(5);
+    expect(new Set(CAMPUS_MISSIONS.map((m) => m.id)).size).toBe(5);
+    for (const m of CAMPUS_MISSIONS) {
+      expect(m.reward).toBeGreaterThanOrEqual(200);
+      expect(m.startPos[0]).toBeGreaterThan(CAMPUS_BOUNDS.minX);
+      expect(m.startPos[0]).toBeLessThan(CAMPUS_BOUNDS.maxX);
+      expect(m.startPos[2]).toBeGreaterThan(CAMPUS_BOUNDS.minZ);
+      expect(m.startPos[2]).toBeLessThan(CAMPUS_BOUNDS.maxZ);
+      if (m.checkpoints) {
+        expect(m.checkpoints.length).toBeGreaterThanOrEqual(3);
+        for (const cp of m.checkpoints) {
+          expect(cp.x).toBeGreaterThan(CAMPUS_BOUNDS.minX);
+          expect(cp.x).toBeLessThan(CAMPUS_BOUNDS.maxX);
+          expect(cp.z).toBeGreaterThan(CAMPUS_BOUNDS.minZ);
+          expect(cp.z).toBeLessThan(CAMPUS_BOUNDS.maxZ);
+        }
       }
     }
   });

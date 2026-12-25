@@ -189,6 +189,59 @@ export class SoundEngine {
     this.playTone(620, 0.05, 0.06, 'sine', ctx.currentTime);
   }
 
+  public playStarCollect(): void {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(880, 0.12, 0.11, 'triangle', now);
+    this.playTone(1174.66, 0.14, 0.12, 'triangle', now + 0.08);
+    this.playTone(1567.98, 0.22, 0.13, 'sine', now + 0.16);
+  }
+
+  public playCheckpoint(): void {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(659.25, 0.1, 0.11, 'sine', now);
+    this.playTone(987.77, 0.16, 0.12, 'triangle', now + 0.07);
+  }
+
+  public playMissionComplete(): void {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+      this.playTone(f, 0.22, 0.12, 'triangle', now + idx * 0.085);
+    });
+  }
+
+  public playNitroWhoosh(): void {
+    const ctx = this.ready();
+    if (!ctx || !this.noiseBuffer) return;
+    const now = ctx.currentTime;
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(520, now);
+    bp.frequency.exponentialRampToValueAtTime(1600, now + 0.28);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.01, now);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    noise.connect(bp).connect(g).connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.36);
+  }
+
+  public playCarHorn(): void {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(420, 0.14, 0.08, 'sawtooth', now);
+    this.playTone(525, 0.14, 0.07, 'sawtooth', now);
+  }
+
   private playTone(
     freq: number,
     duration: number,

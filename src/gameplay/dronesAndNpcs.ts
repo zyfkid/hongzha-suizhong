@@ -15,10 +15,10 @@ interface PatrolDrone {
 
 interface CampusNpc {
   group: THREE.Group;
-  leftLeg: THREE.Mesh;
-  rightLeg: THREE.Mesh;
-  leftArm: THREE.Mesh;
-  rightArm: THREE.Mesh;
+  leftLeg: THREE.Group;
+  rightLeg: THREE.Group;
+  leftArm: THREE.Group;
+  rightArm: THREE.Group;
   bubble: THREE.Sprite;
   pos: THREE.Vector3;
   target: THREE.Vector3;
@@ -154,7 +154,7 @@ export class DronesAndNpcsSystem {
       [-6, -8], [4, 2], [-12, 8], [6, -14], [-22, 18], [16, 18],
       [-34, 42], [-28, 52], [-44, -14], [-58, -14], [-24, -22], [12, -32],
       [44, -8], [44, 14], [44, 28], [-62, -68], [-52, -78], [26, 20],
-      [-2, 16], [10, 8], [-14, -4], [-38, 22], [38, -26], [56, -2],
+      [-2, 16], [10, 8], [-22, -12], [-38, 22], [38, -26], [56, -2],
     ];
 
     const matSkin = new THREE.MeshStandardMaterial({ color: 0xf1c7a6, roughness: 0.75 });
@@ -168,40 +168,56 @@ export class DronesAndNpcsSystem {
       const isTeacher = idx % 5 === 0;
       const g = new THREE.Group();
 
-      const legGeo = new THREE.BoxGeometry(0.18, 0.72, 0.18);
-      const leftLeg = new THREE.Mesh(legGeo, matPants);
-      leftLeg.position.set(-0.12, 0.36, 0);
-      leftLeg.castShadow = true;
-      const rightLeg = new THREE.Mesh(legGeo, matPants);
-      rightLeg.position.set(0.12, 0.36, 0);
-      rightLeg.castShadow = true;
+      const legGeo = new THREE.CapsuleGeometry(0.085, 0.46, 5, 8);
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(-0.11, 0.74, 0);
+      const lLegMesh = new THREE.Mesh(legGeo, matPants);
+      lLegMesh.position.y = -0.34;
+      lLegMesh.castShadow = true;
+      leftLeg.add(lLegMesh);
+
+      const rightLeg = new THREE.Group();
+      rightLeg.position.set(0.11, 0.74, 0);
+      const rLegMesh = new THREE.Mesh(legGeo, matPants);
+      rLegMesh.position.y = -0.34;
+      rLegMesh.castShadow = true;
+      rightLeg.add(rLegMesh);
 
       const torso = new THREE.Mesh(
-        new THREE.BoxGeometry(0.48, 0.64, 0.26),
+        new THREE.CapsuleGeometry(0.2, 0.34, 6, 10),
         isTeacher ? matTeacherTop : matUniformTop,
       );
-      torso.position.y = 1.04;
+      torso.scale.set(1.12, 1.0, 0.72);
+      torso.position.y = 1.02;
       torso.castShadow = true;
 
       if (!isTeacher) {
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.28), matUniformStripe);
-        stripe.position.y = 1.18;
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 10), matUniformStripe);
+        stripe.scale.set(1.1, 1, 0.74);
+        stripe.position.y = 1.14;
         g.add(stripe);
       }
 
-      const armGeo = new THREE.BoxGeometry(0.14, 0.54, 0.15);
-      const leftArm = new THREE.Mesh(armGeo, isTeacher ? matTeacherTop : matUniformStripe);
-      leftArm.position.set(-0.32, 1.05, 0);
-      const rightArm = new THREE.Mesh(armGeo, isTeacher ? matTeacherTop : matUniformStripe);
-      rightArm.position.set(0.32, 1.05, 0);
+      const armGeo = new THREE.CapsuleGeometry(0.068, 0.34, 4, 8);
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.28, 1.24, 0);
+      const lArmMesh = new THREE.Mesh(armGeo, isTeacher ? matTeacherTop : matUniformStripe);
+      lArmMesh.position.y = -0.22;
+      leftArm.add(lArmMesh);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), matSkin);
-      head.position.y = 1.56;
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.28, 1.24, 0);
+      const rArmMesh = new THREE.Mesh(armGeo, isTeacher ? matTeacherTop : matUniformStripe);
+      rArmMesh.position.y = -0.22;
+      rightArm.add(rArmMesh);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), matSkin);
+      head.position.y = 1.54;
       const hair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.21, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
         matHair,
       );
-      hair.position.y = 1.59;
+      hair.position.y = 1.57;
 
       const bubbleMat = new THREE.SpriteMaterial({
         map: this.quoteTextures[idx % this.quoteTextures.length],
@@ -209,8 +225,8 @@ export class DronesAndNpcsSystem {
         depthWrite: false,
       });
       const bubble = new THREE.Sprite(bubbleMat);
-      bubble.position.set(0, 2.35, 0);
-      bubble.scale.set(3.2, 0.72, 1);
+      bubble.position.set(0, 2.25, 0);
+      bubble.scale.set(2.1, 0.48, 1);
       bubble.visible = false;
 
       g.add(leftLeg, rightLeg, torso, leftArm, rightArm, head, hair, bubble);
