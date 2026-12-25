@@ -7,6 +7,8 @@ export interface HudCallbacks {
   onStartTour: () => void;
   onCycleWeather: () => void;
   onCycleCamera: () => void;
+  onToggleOrientation: () => void;
+  onToggleFullscreen: () => void;
   onToggleAudio: () => boolean;
   onRebuildAll: () => void;
   onTeleportTo: (buildingId: string) => void;
@@ -46,6 +48,8 @@ export class GameHud {
   private readonly starRow = document.getElementById('star-row')!;
   private readonly btnWeather = document.getElementById('btn-weather')!;
   private readonly btnCamera = document.getElementById('btn-camera')!;
+  private readonly btnOrient = document.getElementById('btn-orient')!;
+  private readonly btnFullscreen = document.getElementById('btn-fullscreen')!;
   private readonly btnAudio = document.getElementById('btn-audio')!;
   private readonly weaponToggleLabel = document.getElementById('weapon-toggle-label')!;
   private readonly ammoModeLabel = document.getElementById('ammo-mode-label')!;
@@ -63,6 +67,7 @@ export class GameHud {
   private fxTimer = 0;
   public modalOpen = false;
   public isTouchDevice = false;
+  public virtualLandscape = false;
 
   constructor(callbacks: HudCallbacks) {
     this.callbacks = callbacks;
@@ -80,6 +85,8 @@ export class GameHud {
     });
     this.btnWeather.addEventListener('click', () => this.callbacks.onCycleWeather());
     this.btnCamera.addEventListener('click', () => this.callbacks.onCycleCamera());
+    this.btnOrient.addEventListener('click', () => this.callbacks.onToggleOrientation());
+    this.btnFullscreen.addEventListener('click', () => this.callbacks.onToggleFullscreen());
     this.btnAudio.addEventListener('click', () => {
       const enabled = this.callbacks.onToggleAudio();
       this.btnAudio.textContent = enabled ? '🔊' : '🔇';
@@ -139,8 +146,11 @@ export class GameHud {
     joyZone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== joyPointerId) return;
       e.stopPropagation();
-      const dx = e.clientX - joyOriginX;
-      const dy = e.clientY - joyOriginY;
+      const rawDx = e.clientX - joyOriginX;
+      const rawDy = e.clientY - joyOriginY;
+      // Rotate physical screen delta into #app's 90° clockwise landscape coordinate space!
+      const dx = this.virtualLandscape ? rawDy : rawDx;
+      const dy = this.virtualLandscape ? -rawDx : rawDy;
       const dist = Math.hypot(dx, dy);
       const clamped = Math.min(maxRadius, dist);
       const nx = dist > 0 ? (dx / dist) * clamped : 0;
@@ -156,6 +166,15 @@ export class GameHud {
     };
     joyZone.addEventListener('pointerup', resetJoy);
     joyZone.addEventListener('pointercancel', resetJoy);
+  }
+
+  public syncViewportState(virtualLandscape: boolean, isMobileLike: boolean): void {
+    this.virtualLandscape = virtualLandscape;
+    this.btnOrient.textContent = virtualLandscape ? '🔄 竖屏' : '🔄 横屏';
+    this.btnOrient.classList.toggle('hidden', !isMobileLike && !virtualLandscape);
+    if (isMobileLike) {
+      this.isTouchDevice = true;
+    }
   }
 
   public showGameplayHud(): void {

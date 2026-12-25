@@ -8,15 +8,37 @@
 }
 
 html,
-body,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d1b38;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  color: #f8fafc;
+  touch-action: none;
+}
+
 #app {
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
   background: #1b4f9c;
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  color: #f8fafc;
   touch-action: none;
+}
+
+/* 微信/手机竖屏锁定时自动 90° 旋转为横版全屏舞台 */
+#app.virtual-landscape {
+  top: 50%;
+  left: 50%;
+  width: 100vh;
+  width: 100dvh;
+  height: 100vw;
+  height: 100dvw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
 }
 
 #game-canvas {
@@ -38,7 +60,7 @@ body,
 
 /* ===== Start Overlay ===== */
 .overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 40;
   display: flex;
@@ -51,8 +73,8 @@ body,
 }
 
 .start-card {
-  width: min(560px, 94vw);
-  max-height: 92vh;
+  width: min(560px, 92%);
+  max-height: 92%;
   overflow-y: auto;
   padding: 28px 30px 24px;
   border-radius: 20px;
@@ -171,8 +193,8 @@ body,
 
 /* ===== Top-Left Minimap & Destruction Progress ===== */
 #hud-top-left {
-  position: fixed;
-  top: 14px;
+  position: absolute;
+  top: 12px;
   left: 14px;
   z-index: 20;
   display: flex;
@@ -251,17 +273,17 @@ body,
 
 /* ===== Top-Center Drone Alert & Collapse Toast (Reference Game Match!) ===== */
 #hud-top-center {
-  position: fixed;
-  top: 16px;
+  position: absolute;
+  top: 14px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 22;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
-  max-width: min(460px, 86vw);
+  max-width: min(460px, 60%);
 }
 
 .banner-pill {
@@ -333,8 +355,8 @@ body,
 
 /* ===== Top-Right Score, Stars & Tools (Reference Game Match!) ===== */
 #hud-top-right {
-  position: fixed;
-  top: 14px;
+  position: absolute;
+  top: 12px;
   right: 16px;
   z-index: 20;
   display: flex;
@@ -403,7 +425,7 @@ body,
 
 /* ===== Center Crosshair + Floating Target HP Badge ===== */
 #crosshair-wrap {
-  position: fixed;
+  position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -530,13 +552,13 @@ body,
 
 /* ===== Bottom Control Hint Bar (Exact dark bar match to friend's video!) ===== */
 #hud-bottom {
-  position: fixed;
+  position: absolute;
   bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
   pointer-events: none;
-  max-width: 96vw;
+  max-width: 94%;
 }
 
 .controls-bar {
@@ -576,18 +598,18 @@ body,
 
 /* ===== Mobile Touch Controls ===== */
 .mobile-controls {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 25;
   pointer-events: none;
 }
 
 .joystick-zone {
-  position: fixed;
-  left: 18px;
-  bottom: 24px;
-  width: 126px;
-  height: 126px;
+  position: absolute;
+  left: 20px;
+  bottom: 18px;
+  width: 124px;
+  height: 124px;
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -595,8 +617,8 @@ body,
 }
 
 .joystick-base {
-  width: 112px;
-  height: 112px;
+  width: 108px;
+  height: 108px;
   border-radius: 50%;
   background: rgba(15, 23, 42, 0.45);
   border: 2px solid rgba(255, 255, 255, 0.34);
@@ -607,8 +629,8 @@ body,
 }
 
 .joystick-knob {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #ffffff, #cbd5e1);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
@@ -616,23 +638,23 @@ body,
 }
 
 .mobile-actions {
-  position: fixed;
-  right: 16px;
-  bottom: 20px;
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
   display: grid;
-  grid-template-columns: repeat(3, 62px);
+  grid-template-columns: repeat(3, 60px);
   gap: 8px;
   pointer-events: auto;
 }
 
 .m-btn {
-  width: 62px;
-  height: 58px;
+  width: 60px;
+  height: 54px;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 255, 255, 0.3);
   background: rgba(15, 23, 42, 0.72);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1.2;
   backdrop-filter: blur(6px);
@@ -659,20 +681,20 @@ body,
 
 /* ===== Modals ===== */
 .modal {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 50;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 14px;
   background: rgba(8, 13, 24, 0.68);
   backdrop-filter: blur(6px);
 }
 
 .modal-card {
-  width: min(760px, 95vw);
-  max-height: 88vh;
+  width: min(740px, 94%);
+  max-height: 90%;
   display: flex;
   flex-direction: column;
   border-radius: 18px;
@@ -785,8 +807,8 @@ body,
 
 /* Victory Modal */
 .victory-card {
-  width: min(500px, 94vw);
-  padding: 28px 26px;
+  width: min(500px, 92%);
+  padding: 24px 22px;
   text-align: center;
 }
 
@@ -843,7 +865,7 @@ body,
 
 /* Screen FX overlay */
 .screen-fx {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 15;
   pointer-events: none;
@@ -851,65 +873,154 @@ body,
   transition: opacity 0.12s ease;
 }
 
-/* Responsive tweaks for smaller screens & mobile landscape */
+/* Compact HUD layout for mobile landscape & virtual-landscape mode */
+#app.compact-ui .start-card {
+  padding: 14px 18px 12px;
+  border-radius: 14px;
+}
+#app.compact-ui .school-crest {
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+#app.compact-ui .start-title {
+  font-size: 26px;
+}
+#app.compact-ui .title-sub {
+  margin-top: 2px;
+  font-size: 13px;
+}
+#app.compact-ui .start-motto {
+  margin-top: 5px;
+  font-size: 12px;
+}
+#app.compact-ui .start-highlights {
+  margin: 9px 0 11px;
+  gap: 6px;
+}
+#app.compact-ui .start-highlights span {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+#app.compact-ui .btn-primary,
+#app.compact-ui .btn-secondary {
+  padding: 9px 16px;
+  font-size: 13px;
+}
+#app.compact-ui .start-tip {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+#app.compact-ui #hud-top-left {
+  top: 10px;
+  left: 16px;
+  gap: 5px;
+}
+#app.compact-ui .minimap-shell {
+  width: 122px;
+}
+#app.compact-ui #minimap-canvas {
+  width: 114px;
+  height: 98px;
+}
+#app.compact-ui .progress-pill {
+  width: 122px;
+  padding: 4px 8px;
+}
+#app.compact-ui .progress-text {
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+#app.compact-ui #hud-top-right {
+  top: 10px;
+  right: 16px;
+  gap: 6px;
+}
+#app.compact-ui .score-cluster {
+  padding: 5px 10px;
+}
+#app.compact-ui .coin-row {
+  font-size: 16px;
+}
+#app.compact-ui .star-row {
+  font-size: 12px;
+}
+#app.compact-ui #hud-top-center {
+  top: 8px;
+  gap: 5px;
+  max-width: 44%;
+}
+#app.compact-ui .toast-pill {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+#app.compact-ui .minimap-footer {
+  font-size: 10.5px;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#app.compact-ui .minimap-tab-hint {
+  display: none;
+}
+#app.compact-ui .controls-bar {
+  display: none;
+}
+#app.compact-ui .quick-tools {
+  max-width: 196px;
+  gap: 4px;
+}
+#app.compact-ui .tool-btn {
+  padding: 4px 7px;
+  font-size: 10.5px;
+}
+#app.compact-ui .broadcast-pill {
+  font-size: 10.5px;
+  padding: 4px 10px;
+  line-height: 1.35;
+  text-align: center;
+}
+#app.compact-ui .modal-header {
+  padding: 12px 16px 8px;
+}
+#app.compact-ui .modal-header h2 {
+  font-size: 16px;
+}
+#app.compact-ui .landmark-grid {
+  padding: 10px 14px;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+}
+#app.compact-ui .modal-footer {
+  padding: 10px 16px;
+}
+#app.compact-ui .joystick-zone {
+  left: 18px;
+  bottom: 14px;
+  width: 116px;
+  height: 116px;
+}
+#app.compact-ui .joystick-base {
+  width: 100px;
+  height: 100px;
+}
+#app.compact-ui .mobile-actions {
+  right: 16px;
+  bottom: 14px;
+  grid-template-columns: repeat(3, 58px);
+  gap: 7px;
+}
+#app.compact-ui .m-btn {
+  width: 58px;
+  height: 50px;
+  font-size: 11px;
+  border-radius: 12px;
+}
+
 @media (max-width: 900px), (max-height: 520px) {
-  .start-card {
-    padding: 14px 18px 12px;
-    border-radius: 14px;
-  }
-  .school-crest {
-    margin-bottom: 6px;
-    padding: 3px 10px;
-    font-size: 11px;
-  }
-  .start-title {
-    font-size: 26px;
-  }
-  .title-sub {
-    margin-top: 2px;
-    font-size: 13px;
-  }
-  .start-motto {
-    margin-top: 5px;
-    font-size: 12px;
-  }
-  .start-highlights {
-    margin: 10px 0 12px;
-    gap: 6px;
-  }
-  .start-highlights span {
-    padding: 3px 8px;
-    font-size: 11px;
-  }
-  .btn-primary,
-  .btn-secondary {
-    padding: 9px 16px;
-    font-size: 13px;
-  }
-  .start-tip {
-    margin-top: 8px;
-    font-size: 11px;
-    line-height: 1.4;
-  }
-  .minimap-shell {
-    width: 126px;
-  }
-  #minimap-canvas {
-    width: 118px;
-    height: 104px;
-  }
-  .progress-pill {
-    width: 126px;
-    padding: 4px 8px;
-  }
   .controls-bar {
     display: none;
-  }
-  .quick-tools {
-    max-width: 196px;
-  }
-  .tool-btn {
-    padding: 4px 7px;
-    font-size: 11px;
   }
 }

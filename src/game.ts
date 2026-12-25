@@ -13,6 +13,7 @@ import { GameHud } from './ui/hud';
  * 《轰炸遂中 · 江西省遂川中学 3D 校园大冒险》主游戏控制器
  */
 export class SuichuanGame {
+  private readonly appRoot: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
@@ -24,6 +25,12 @@ export class SuichuanGame {
   private readonly destruction: DestructionSystem;
   private readonly agents: DronesAndNpcsSystem;
   private readonly hud: GameHud;
+
+  // Responsive mobile virtual landscape state
+  private orientationPref: 'auto' | 'landscape' | 'portrait' = 'auto';
+  private virtualLandscape = false;
+  private stageWidth = window.innerWidth;
+  private stageHeight = window.innerHeight;
 
   // Lighting & Sky
   private readonly skyMesh: THREE.Mesh;
@@ -71,6 +78,7 @@ export class SuichuanGame {
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
+    this.appRoot = document.getElementById('app')!;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -78,7 +86,6 @@ export class SuichuanGame {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -208,6 +215,8 @@ export class SuichuanGame {
       onStartTour: () => this.startGame('drone'),
       onCycleWeather: () => this.cycleWeather(),
       onCycleCamera: () => this.cycleCameraMode(),
+      onToggleOrientation: () => this.toggleOrientationMode(),
+      onToggleFullscreen: () => this.toggleFullscreenLandscape(),
       onToggleAudio: () => this.sound.toggle(),
       onRebuildAll: () => this.rebuildCampus(),
       onTeleportTo: (id) => this.teleportToLandmark(id),
@@ -225,9 +234,94 @@ export class SuichuanGame {
     this.hud.updateStats(this.stats);
     this.hud.updateModeLabels(this.weather, this.cameraMode, this.player.weaponEquipped, this.ammoMode);
 
+    this.applyViewportLayout();
     this.bindInputs();
     this.exposeAutomationBridge();
     this.loop();
+  }
+
+  private isMobileLikeDevice(): boolean {
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const minSide = Math.min(window.innerWidth, window.innerHeight);
+    return coarse || minSide <= 600 || window.innerWidth <= 900;
+  }
+
+  public applyViewportLayout(): void {
+    const winW = window.innerWidth;
+    const winH = window.innerHeight;
+    const isPortrait = winH > winW;
+    const mobileLike = this.isMobileLikeDevice();
+
+    // Auto-rotate to full horizontal landscape on phones/WeChat when held in portrait!
+    if (this.orientationPref === 'landscape') {
+      this.virtualLandscape = isPortrait;
+    } else if (this.orientationPref === 'portrait') {
+      this.virtualLandscape = false;
+    } else {
+      this.virtualLandscape = mobileLike && isPortrait;
+    }
+
+    this.stageWidth = this.virtualLandscape ? winH : winW;
+    this.stageHeight = this.virtualLandscape ? winW : winH;
+
+    this.appRoot.classList.toggle('virtual-landscape', this.virtualLandscape);
+    const compact = this.virtualLandscape || this.stageHeight <= 520 || this.stageWidth <= 900;
+    this.appRoot.classList.toggle('compact-ui', compact);
+
+    this.camera.aspect = this.stageWidth / Math.max(1, this.stageHeight);
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(this.stageWidth, this.stageHeight, false);
+    this.hud.syncViewportState(this.virtualLandscape, mobileLike);
+  }
+
+  public toggleOrientationMode(): void {
+    const isPortrait = window.innerHeight > window.innerWidth;
+    if (this.virtualLandscape) {
+      this.orientationPref = 'portrait';
+    } else if (isPortrait) {
+      this.orientationPref = 'landscape';
+    } else {
+      this.hud.showEventToast('当前已是横屏视野，直接畅玩即可！', 2.0);
+      return;
+    }
+    this.applyViewportLayout();
+    this.sound.playClick();
+    this.hud.showEventToast(
+      this.virtualLandscape ? '已切换：横屏游玩模式（横握手机体验更佳）' : '已切换：竖屏模式',
+      2.2,
+    );
+  }
+
+  public toggleFullscreenLandscape(): void {
+    this.sound.playClick();
+    const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => Promise<void> };
+    const rootEl = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (doc.exitFullscreen) void doc.exitFullscreen().catch(() => {});
+      else if (doc.webkitExitFullscreen) void doc.webkitExitFullscreen();
+      return;
+    }
+
+    const req = rootEl.requestFullscreen
+      ? rootEl.requestFullscreen()
+      : rootEl.webkitRequestFullscreen
+        ? rootEl.webkitRequestFullscreen()
+        : null;
+    if (req && typeof req.then === 'function') {
+      req
+        .then(() => {
+          const orient = screen.orientation as ScreenOrientation & { lock?: (m: string) => Promise<void> };
+          if (orient && typeof orient.lock === 'function') {
+            void orient.lock('landscape').catch(() => {});
+          }
+        })
+        .catch(() => {});
+    } else if (window.innerHeight > window.innerWidth) {
+      // WeChat / iOS Safari fallback: guarantee virtual landscape!
+      this.orientationPref = 'landscape';
+      this.applyViewportLayout();
+    }
   }
 
   public startGame(mode: CameraMode = 'shoulder'): void {
@@ -238,6 +332,9 @@ export class SuichuanGame {
     this.snapCamera = true;
     this.hud.showGameplayHud();
     this.hud.updateModeLabels(this.weather, this.cameraMode, this.player.weaponEquipped, this.ammoMode);
+    if (this.virtualLandscape) {
+      this.hud.showEventToast('已自动切换横屏模式 · 横握手机畅玩更爽！', 3.0);
+    }
     this.hud.showBroadcast('📢 欢迎回到江西省遂川中学！瞄准建筑左键/K发射火箭，M键可随时一键重建', 5.0);
   }
 
@@ -389,10 +486,9 @@ export class SuichuanGame {
   }
 
   private bindInputs(): void {
-    window.addEventListener('resize', () => {
-      this.camera.aspect = window.innerWidth / window.innerHeight;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    window.addEventListener('resize', () => this.applyViewportLayout());
+    window.addEventListener('orientationchange', () => {
+      window.setTimeout(() => this.applyViewportLayout(), 120);
     });
 
     window.addEventListener('keydown', (e) => {
@@ -444,7 +540,7 @@ export class SuichuanGame {
     // Seamless drag-to-aim & click-to-fire (matches friend's "拖动瞄准 / 左键发射"!)
     this.canvas.addEventListener('pointerdown', (e) => {
       if (!this.started || this.hud.modalOpen) return;
-      if (e.button !== 0 && e.button !== 2) return;
+      if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
       this.sound.unlock();
       this.dragActive = true;
       this.dragPointerId = e.pointerId;
@@ -458,10 +554,13 @@ export class SuichuanGame {
 
     this.canvas.addEventListener('pointermove', (e) => {
       if (!this.dragActive || e.pointerId !== this.dragPointerId) return;
-      const dx = e.clientX - this.dragLastX;
-      const dy = e.clientY - this.dragLastY;
+      const rawDx = e.clientX - this.dragLastX;
+      const rawDy = e.clientY - this.dragLastY;
       this.dragLastX = e.clientX;
       this.dragLastY = e.clientY;
+      // Map physical screen delta into #app's 90° clockwise landscape coordinate space!
+      const dx = this.virtualLandscape ? rawDy : rawDx;
+      const dy = this.virtualLandscape ? -rawDx : rawDy;
       this.dragDistance += Math.hypot(dx, dy);
 
       const sensitivity = e.pointerType === 'touch' ? 0.0055 : 0.0038;
@@ -760,6 +859,12 @@ export class SuichuanGame {
         started: this.started,
         weather: this.weather,
         cameraMode: this.cameraMode,
+        virtualLandscape: this.virtualLandscape,
+        stageWidth: this.stageWidth,
+        stageHeight: this.stageHeight,
+        yaw: this.yaw,
+        pitch: this.pitch,
+        playerPos: { x: this.playerPos.x, z: this.playerPos.z },
         aimed: this.aimedBuilding?.spec.name ?? null,
         aimedHp: this.aimedBuilding?.hp ?? null,
         stats: { ...this.stats },
