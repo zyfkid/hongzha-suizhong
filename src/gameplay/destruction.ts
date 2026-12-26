@@ -11,7 +11,14 @@ interface RocketEntity {
   maxAge: number;
   isSubmunition: boolean;
   clusterSplit: boolean;
+  isFirework: boolean;
   smokeTimer: number;
+}
+
+interface LaserBeam {
+  mesh: THREE.Mesh;
+  age: number;
+  maxAge: number;
 }
 
 interface DebrisChunk {
@@ -68,6 +75,7 @@ export class DestructionSystem {
   private readonly clouds: CloudParticle[] = [];
   private readonly rings: ShockwaveRing[] = [];
   private readonly flashes: FlashLight[] = [];
+  private readonly beams: LaserBeam[] = [];
 
   private readonly raycaster = new THREE.Raycaster();
   private readonly craterTex: THREE.CanvasTexture;
@@ -98,11 +106,68 @@ export class DestructionSystem {
 
   public fireRocket(origin: THREE.Vector3, direction: THREE.Vector3, mode: AmmoMode): void {
     const dir = direction.clone().normalize();
+    if (mode === 'railgun') {
+      this.fireRailgunBeam(origin, dir);
+      return;
+    }
+    if (mode === 'firework') {
+      this.spawnRocketMesh(origin, dir.multiplyScalar(62), false, false, true);
+      this.sound.playFireworkLaunch();
+      this.spawnCloud(origin, new THREE.Vector3(0, 1.0, 0), 0.6, 2.2, 0.7, 0.45, 0xf472b6);
+      return;
+    }
     const speed = mode === 'cluster' ? 42 : 56;
-    this.spawnRocketMesh(origin, dir.multiplyScalar(speed), false, mode === 'cluster');
+    this.spawnRocketMesh(origin, dir.multiplyScalar(speed), false, mode === 'cluster', false);
     this.sound.playLaunch(mode === 'cluster');
-    // Muzzle smoke puff
     this.spawnCloud(origin, new THREE.Vector3(0, 0.8, 0), 0.7, 2.6, 0.55, 0.65, 0xe8edf2);
+  }
+
+  private fireRailgunBeam(origin: THREE.Vector3, dir: THREE.Vector3): void {
+    this.sound.playRailgun();
+    const activeMeshes = this.allHitTargets.filter((m) => {
+      const b = this.buildingMap.get(m.userData.buildingId);
+      return b && b.state === 'intact';
+    });
+    this.raycaster.set(origin, dir);
+    this.raycaster.near = 0.5;
+    this.raycaster.far = 160;
+    const hits = this.raycaster.intersectObjects(activeMeshes, false);
+
+    let endPoint = origin.clone().addScaledVector(dir, 95);
+    let hitBuilding: BuildingRuntime | null = null;
+    if (hits.length > 0) {
+      endPoint = hits[0].point.clone();
+      hitBuilding = this.buildingMap.get(hits[0].object.userData.buildingId) ?? null;
+    } else if (dir.y < -0.02) {
+      const tGround = (0.3 - origin.y) / dir.y;
+      if (tGround > 0 && tGround < 140) endPoint = origin.clone().addScaledVector(dir, tGround);
+    }
+
+    const seg = endPoint.clone().sub(origin);
+    const len = Math.max(0.5, seg.length());
+    const beamGeo = new THREE.CylinderGeometry(0.14, 0.14, len, 10);
+    beamGeo.rotateX(Math.PI / 2);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.position.copy(origin).add(endPoint).multiplyScalar(0.5);
+    beam.lookAt(endPoint);
+    this.scene.add(beam);
+    this.beams.push({ mesh: beam, age: 0, maxAge: 0.3 });
+
+    // Glowing cyan shockwave & flash at impact!
+    this.spawnFlash(endPoint, 0x38bdf8, 42, 0.28);
+    this.spawnCloud(endPoint, new THREE.Vector3(0, 1.5, 0), 1.4, 7.2, 0.92, 0.48, 0x7dd3fc);
+    this.callbacks.onExplosion(endPoint, 16, false);
+
+    if (hitBuilding && hitBuilding.state === 'intact') {
+      hitBuilding.hp = Math.max(0, hitBuilding.hp - 1);
+      this.callbacks.onBuildingHit(hitBuilding, endPoint);
+      if (hitBuilding.hp <= 0) this.triggerCollapse(hitBuilding);
+    }
   }
 
   private spawnRocketMesh(
@@ -110,6 +175,7 @@ export class DestructionSystem {
     velocity: THREE.Vector3,
     isSubmunition: boolean,
     clusterSplit: boolean,
+    isFirework = false,
   ): void {
     const group = new THREE.Group();
     const scale = isSubmunition ? 0.72 : 1.0;
@@ -117,7 +183,7 @@ export class DestructionSystem {
     const body = new THREE.Mesh(
       new THREE.CylinderGeometry(0.11 * scale, 0.11 * scale, 0.85 * scale, 10),
       new THREE.MeshStandardMaterial({
-        color: clusterSplit ? 0xef4444 : 0x3b4d3b,
+        color: isFirework ? 0xec4899 : clusterSplit ? 0xef4444 : 0x3b4d3b,
         roughness: 0.45,
         metalness: 0.4,
       }),
@@ -127,7 +193,7 @@ export class DestructionSystem {
 
     const nose = new THREE.Mesh(
       new THREE.ConeGeometry(0.12 * scale, 0.34 * scale, 10),
-      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 }),
+      new THREE.MeshStandardMaterial({ color: isFirework ? 0xfacc15 : 0xf59e0b, roughness: 0.4 }),
     );
     nose.rotation.x = -Math.PI / 2;
     nose.position.z = -0.58 * scale;
@@ -135,7 +201,7 @@ export class DestructionSystem {
 
     const flame = new THREE.Mesh(
       new THREE.ConeGeometry(0.14 * scale, 0.52 * scale, 8),
-      new THREE.MeshBasicMaterial({ color: 0xffb703 }),
+      new THREE.MeshBasicMaterial({ color: isFirework ? 0x38bdf8 : 0xffb703 }),
     );
     flame.rotation.x = Math.PI / 2;
     flame.position.z = 0.62 * scale;
@@ -153,6 +219,7 @@ export class DestructionSystem {
       maxAge: 4.5,
       isSubmunition,
       clusterSplit,
+      isFirework,
       smokeTimer: 0,
     });
   }
@@ -263,6 +330,23 @@ export class DestructionSystem {
     this.updateClouds(dt);
     this.updateRings(dt);
     this.updateFlashes(dt);
+    this.updateBeams(dt);
+  }
+
+  private updateBeams(dt: number): void {
+    for (let i = this.beams.length - 1; i >= 0; i--) {
+      const b = this.beams[i];
+      b.age += dt;
+      const k = Math.min(1, b.age / b.maxAge);
+      (b.mesh.material as THREE.MeshBasicMaterial).opacity = 1 - k;
+      b.mesh.scale.set(1 + k * 1.4, 1 + k * 1.4, 1);
+      if (k >= 1) {
+        this.scene.remove(b.mesh);
+        b.mesh.geometry.dispose();
+        (b.mesh.material as THREE.Material).dispose();
+        this.beams.splice(i, 1);
+      }
+    }
   }
 
   private updateRockets(dt: number): void {
@@ -326,25 +410,28 @@ export class DestructionSystem {
       r.mesh.position.copy(r.pos);
       r.mesh.lookAt(r.pos.clone().add(r.vel));
 
-      // Rocket smoke trail
+      // Rocket smoke / firework rainbow spark trail
       r.smokeTimer += dt;
       if (r.smokeTimer >= 0.024) {
         r.smokeTimer = 0;
+        const trailCol = r.isFirework
+          ? [0xf43f5e, 0xfacc15, 0x38bdf8, 0x4ade80, 0xc084fc][Math.floor(Math.random() * 5)]
+          : 0xe2e8f0;
         this.spawnCloud(
           r.pos,
           new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.7, (Math.random() - 0.5) * 0.8),
           r.isSubmunition ? 0.35 : 0.55,
           r.isSubmunition ? 1.5 : 2.3,
+          r.isFirework ? 0.88 : 0.55,
           0.55,
-          0.55,
-          0xe2e8f0,
+          trailCol,
         );
       }
 
       const hitGround = r.pos.y <= 0.15;
       if (hitBuilding || hitGround || r.age >= r.maxAge) {
         const boomPos = hitPoint ?? new THREE.Vector3(r.pos.x, Math.max(0.25, r.pos.y), r.pos.z);
-        this.handleImpact(boomPos, hitBuilding, hitNormal, r.isSubmunition);
+        this.handleImpact(boomPos, hitBuilding, hitNormal, r.isSubmunition, r.isFirework);
         this.scene.remove(r.mesh);
         this.rockets.splice(i, 1);
       }
@@ -356,6 +443,7 @@ export class DestructionSystem {
     building: BuildingRuntime | null,
     normal: THREE.Vector3 | null,
     isSubmunition: boolean,
+    isFirework = false,
   ): void {
     // Also check splash radius for nearby intact buildings if hit ground/adjacent
     if (!building) {
@@ -373,12 +461,16 @@ export class DestructionSystem {
     }
 
     const palette = building ? building.spec.rubbleColors : [0x78716c, 0xa8a29e, 0x57534e];
-    this.spawnExplosionVisual(pos, palette, isSubmunition ? 0.75 : 1.0);
-    this.callbacks.onExplosion(pos, isSubmunition ? 12 : 18, false);
+    if (isFirework) {
+      this.spawnCelebrationFirework(pos);
+      this.spawnCelebrationFirework(pos.clone().add(new THREE.Vector3(0, 1.5, 0)));
+    } else {
+      this.spawnExplosionVisual(pos, palette, isSubmunition ? 0.75 : 1.0);
+    }
+    this.callbacks.onExplosion(pos, isFirework ? 15 : isSubmunition ? 12 : 18, false);
 
     if (building && building.state === 'intact') {
-      // Mount signature 3D charred blast crater right onto the building facade! (frame_09 & frame_15)
-      if (normal) {
+      if (normal && !isFirework) {
         this.attachBlastCrater(building, pos, normal);
       }
 

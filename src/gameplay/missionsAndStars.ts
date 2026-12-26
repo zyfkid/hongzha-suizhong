@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { MissionSpec, WeatherMode } from '../types';
 import { CAMPUS_MISSIONS, CAMPUS_STARS } from '../world/campusData';
-import { makeSoftParticleTexture } from '../engine/textures';
+import { makeSignTexture, makeSoftParticleTexture } from '../engine/textures';
 
 interface StarNode {
   id: string;
@@ -19,6 +19,12 @@ interface HostileRobot {
   seed: number;
 }
 
+interface MissionTriggerNode {
+  spec: MissionSpec;
+  group: THREE.Group;
+  ring: THREE.Mesh;
+}
+
 export interface MissionStatusView {
   active: boolean;
   missionId: string | null;
@@ -30,11 +36,12 @@ export interface MissionStatusView {
 }
 
 /**
- * 15枚校园金星章收集、5大特色任务（光圈试驾/限时环校/食堂送餐/躲避巡逻/保卫天文台机器人波次）及四季雪花/樱花粒子系统
+ * 15枚校园金星章、8大GTA特色任务（实地发光触发圈 + 光圈竞速/校巴大逃亡/街头爆破狂欢/绿茵射门王/保卫天文台）及四季粒子系统
  */
 export class MissionsAndAtmosphereSystem {
   private readonly scene: THREE.Scene;
   public readonly stars: StarNode[] = [];
+  private readonly triggerNodes: MissionTriggerNode[] = [];
 
   // Active mission state
   public activeMission: MissionSpec | null = null;
@@ -42,9 +49,11 @@ export class MissionsAndAtmosphereSystem {
   private timerLeft = 0;
   private defenseWave = 0;
   private observatoryEnergy = 100;
+  private rampageKills = 0;
+  private soccerGoals = 0;
   private readonly robots: HostileRobot[] = [];
 
-  // 3D Checkpoint Ring + Sky Beacon + Guide Chevron
+  // 3D Checkpoint Ring + Sky Beacon
   private readonly ringGroup = new THREE.Group();
   private readonly ringTorus: THREE.Mesh;
   private readonly ringBeacon: THREE.Mesh;
@@ -62,8 +71,9 @@ export class MissionsAndAtmosphereSystem {
     this.scene = scene;
     const collectedSet = new Set(initiallyCollectedIds);
     this.buildStars(collectedSet);
+    this.buildMissionTriggers();
 
-    // Build golden checkpoint ring + glowing beacon beam
+    // Golden checkpoint ring + glowing sky beacon
     const ringMat = new THREE.MeshStandardMaterial({
       color: 0xfacc15,
       emissive: 0xf59e0b,
@@ -86,7 +96,7 @@ export class MissionsAndAtmosphereSystem {
     this.ringGroup.visible = false;
     this.scene.add(this.ringGroup);
 
-    // Custom waypoint marker (when clicking on the interactive 2D map)
+    // Custom map waypoint marker
     const cBeam = new THREE.Mesh(
       new THREE.CylinderGeometry(0.4, 0.8, 28, 12, 1, true),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, depthWrite: false }),
@@ -121,6 +131,58 @@ export class MissionsAndAtmosphereSystem {
     this.weatherPoints = new THREE.Points(this.weatherGeo, this.weatherMat);
     this.weatherPoints.visible = false;
     this.scene.add(this.weatherPoints);
+  }
+
+  private buildMissionTriggers(): void {
+    for (const m of CAMPUS_MISSIONS) {
+      const g = new THREE.Group();
+      const [tx, tz] = m.triggerPos;
+      g.position.set(tx, 0, tz);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.3, 1.72, 26),
+        new THREE.MeshBasicMaterial({
+          color: m.triggerColor,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.88,
+        }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.08;
+
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.9, 1.45, 5.2, 16, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: m.triggerColor,
+          transparent: true,
+          opacity: 0.16,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      beam.position.y = 2.6;
+
+      const labelTex = makeSignTexture({
+        lines: [`🎯 ${m.title}`, `E 接任务 (+${m.reward}🪙)`],
+        width: 340,
+        height: 112,
+        bg: 'rgba(15, 23, 42, 0.88)',
+        color: '#fef08a',
+        borderColor: `#${m.triggerColor.toString(16).padStart(6, '0')}`,
+        fontSize: 30,
+        fontFamily: '"Microsoft YaHei", sans-serif',
+      });
+      const tag = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: labelTex, transparent: true, depthWrite: false }),
+      );
+      tag.position.y = 3.2;
+      tag.scale.set(2.9, 0.94, 1);
+
+      g.add(ring, beam, tag);
+      this.scene.add(g);
+      this.triggerNodes.push({ spec: m, group: g, ring });
+    }
   }
 
   private buildStars(collectedSet: Set<string>): void {
@@ -159,6 +221,17 @@ export class MissionsAndAtmosphereSystem {
     }
   }
 
+  public getNearbyMissionTrigger(playerPos: THREE.Vector3): MissionSpec | null {
+    if (this.activeMission) return null;
+    for (const n of this.triggerNodes) {
+      const [tx, tz] = n.spec.triggerPos;
+      if (Math.hypot(playerPos.x - tx, playerPos.z - tz) < 3.6) {
+        return n.spec;
+      }
+    }
+    return null;
+  }
+
   public setWeatherMode(mode: WeatherMode): void {
     this.weatherMode = mode;
     if (mode === 'snow') {
@@ -194,6 +267,10 @@ export class MissionsAndAtmosphereSystem {
     this.timerLeft = spec.timeLimit ?? 0;
     this.defenseWave = 0;
     this.observatoryEnergy = 100;
+    this.rampageKills = 0;
+    this.soccerGoals = 0;
+
+    for (const n of this.triggerNodes) n.group.visible = false;
 
     if (spec.checkpoints && spec.checkpoints.length > 0) {
       this.placeCheckpointRing(spec.checkpoints[0]);
@@ -207,6 +284,19 @@ export class MissionsAndAtmosphereSystem {
     this.activeMission = null;
     this.ringGroup.visible = false;
     this.clearRobots();
+    for (const n of this.triggerNodes) n.group.visible = true;
+  }
+
+  public notifyBuildingCollapsed(): void {
+    if (this.activeMission?.type === 'rampage') {
+      this.rampageKills++;
+    }
+  }
+
+  public notifySoccerGoal(): void {
+    if (this.activeMission?.type === 'soccer') {
+      this.soccerGoals++;
+    }
   }
 
   private placeCheckpointRing(cp: { x: number; z: number }): void {
@@ -215,9 +305,7 @@ export class MissionsAndAtmosphereSystem {
   }
 
   private clearRobots(): void {
-    for (const r of this.robots) {
-      this.scene.remove(r.group);
-    }
+    for (const r of this.robots) this.scene.remove(r.group);
     this.robots.length = 0;
   }
 
@@ -259,9 +347,6 @@ export class MissionsAndAtmosphereSystem {
     }
   }
 
-  /**
-   * J 键 EMP 脉冲或火箭爆炸时清除范围内暴走机器人
-   */
   public damageRobotsNear(center: THREE.Vector3, radius: number): number {
     let killed = 0;
     for (const r of this.robots) {
@@ -292,7 +377,14 @@ export class MissionsAndAtmosphereSystem {
   ): MissionStatusView {
     const t = performance.now() * 0.001;
 
-    // 1. Update Golden Star Collectibles
+    // Pulse on-campus mission trigger rings
+    for (const n of this.triggerNodes) {
+      if (!n.group.visible) continue;
+      const s = 1 + Math.sin(t * 3.4 + n.spec.triggerPos[0]) * 0.08;
+      n.ring.scale.set(s, s, 1);
+    }
+
+    // 1. Golden Star Collectibles
     let collectedCount = 0;
     for (const s of this.stars) {
       if (s.collected) {
@@ -309,7 +401,7 @@ export class MissionsAndAtmosphereSystem {
       }
     }
 
-    // 2. Update Custom Map Waypoint
+    // 2. Custom Waypoint
     if (this.customWaypoint) {
       this.customMarker.rotation.y = t * 1.8;
       if (Math.hypot(playerPos.x - this.customWaypoint.x, playerPos.z - this.customWaypoint.z) < 4.5) {
@@ -317,7 +409,7 @@ export class MissionsAndAtmosphereSystem {
       }
     }
 
-    // 3. Update Seasonal Falling Snow / Sakura Particles around player
+    // 3. Seasonal Falling Particles
     if (this.weatherPoints.visible) {
       const posAttr = this.weatherGeo.attributes.position as THREE.BufferAttribute;
       const fallSpd = this.weatherMode === 'snow' ? 4.4 : 2.6;
@@ -336,23 +428,22 @@ export class MissionsAndAtmosphereSystem {
       posAttr.needsUpdate = true;
     }
 
-    // 4. Update Active Mission
-    if (!this.activeMission) {
-      const distCustom = this.customWaypoint
+    // 4. Active Mission Progress
+    const idleView = (): MissionStatusView => ({
+      active: false,
+      missionId: null,
+      title: '自由探索',
+      detail: this.customWaypoint ? '前往自定标点' : '走进彩色光圈或点地图接任务',
+      timerText: null,
+      waypoint: this.customWaypoint,
+      distanceMeters: this.customWaypoint
         ? Math.round(Math.hypot(playerPos.x - this.customWaypoint.x, playerPos.z - this.customWaypoint.z))
-        : null;
-      return {
-        active: false,
-        missionId: null,
-        title: '自由探索',
-        detail: this.customWaypoint ? '前往自定标点' : '点击地图选择任务',
-        timerText: null,
-        waypoint: this.customWaypoint,
-        distanceMeters: distCustom,
-      };
-    }
+        : null,
+    });
 
+    if (!this.activeMission) return idleView();
     const m = this.activeMission;
+
     if (this.ringGroup.visible) {
       this.ringTorus.rotation.y = t * 1.4;
       this.ringTorus.position.y = 3.4 + Math.sin(t * 3.0) * 0.3;
@@ -361,44 +452,25 @@ export class MissionsAndAtmosphereSystem {
     if (m.timeLimit && m.type !== 'evade') {
       this.timerLeft -= dt;
       if (this.timerLeft <= 0) {
-        const failed = m;
         this.cancelMission();
-        callbacks.onMissionFailed(failed, '时间耗尽！');
-        return {
-          active: false,
-          missionId: null,
-          title: '自由探索',
-          detail: '点击地图选择任务',
-          timerText: null,
-          waypoint: null,
-          distanceMeters: null,
-        };
+        callbacks.onMissionFailed(m, '时间耗尽！');
+        return idleView();
       }
     }
 
     if (m.checkpoints && m.checkpoints.length > 0) {
       const cp = m.checkpoints[this.checkpointIdx];
       const dist = Math.hypot(playerPos.x - cp.x, playerPos.z - cp.z);
-      if (dist < 6.0) {
+      if (dist < 6.4) {
         this.checkpointIdx++;
         if (this.checkpointIdx >= m.checkpoints.length) {
-          const done = m;
           this.cancelMission();
-          callbacks.onMissionCompleted(done);
-          return {
-            active: false,
-            missionId: null,
-            title: '自由探索',
-            detail: '点击地图选择任务',
-            timerText: null,
-            waypoint: null,
-            distanceMeters: null,
-          };
-        } else {
-          const next = m.checkpoints[this.checkpointIdx];
-          this.placeCheckpointRing(next);
-          callbacks.onCheckpointReached(cp.label ?? `检查点 ${this.checkpointIdx}`, this.checkpointIdx, m.checkpoints.length);
+          callbacks.onMissionCompleted(m);
+          return idleView();
         }
+        const next = m.checkpoints[this.checkpointIdx];
+        this.placeCheckpointRing(next);
+        callbacks.onCheckpointReached(cp.label ?? `检查点 ${this.checkpointIdx}`, this.checkpointIdx, m.checkpoints.length);
       }
       const cur = m.checkpoints[this.checkpointIdx];
       return {
@@ -415,32 +487,59 @@ export class MissionsAndAtmosphereSystem {
     if (m.type === 'evade') {
       this.timerLeft -= dt;
       if (this.timerLeft <= 0) {
-        const done = m;
         this.cancelMission();
-        callbacks.onMissionCompleted(done);
-        return {
-          active: false,
-          missionId: null,
-          title: '自由探索',
-          detail: '点击地图选择任务',
-          timerText: null,
-          waypoint: null,
-          distanceMeters: null,
-        };
+        callbacks.onMissionCompleted(m);
+        return idleView();
       }
       return {
         active: true,
         missionId: m.id,
         title: m.title,
-        detail: `躲避巡逻机追捕 · J 脉冲反制`,
+        detail: '甩开警车与巡逻机 · 冲进改车行秒消星',
+        timerText: `${Math.ceil(this.timerLeft)}s`,
+        waypoint: new THREE.Vector3(-54, 3, 24),
+        distanceMeters: Math.round(Math.hypot(playerPos.x - -54, playerPos.z - 24)),
+      };
+    }
+
+    if (m.type === 'rampage') {
+      const target = m.targetCount ?? 3;
+      if (this.rampageKills >= target) {
+        this.cancelMission();
+        callbacks.onMissionCompleted(m);
+        return idleView();
+      }
+      return {
+        active: true,
+        missionId: m.id,
+        title: m.title,
+        detail: `已炸塌大楼 (${this.rampageKills}/${target}) · 掏出火箭筒/集束弹开火！`,
         timerText: `${Math.ceil(this.timerLeft)}s`,
         waypoint: null,
         distanceMeters: null,
       };
     }
 
+    if (m.type === 'soccer') {
+      const target = m.targetCount ?? 3;
+      if (this.soccerGoals >= target) {
+        this.cancelMission();
+        callbacks.onMissionCompleted(m);
+        return idleView();
+      }
+      return {
+        active: true,
+        missionId: m.id,
+        title: m.title,
+        detail: `400米操场射门得分 (${this.soccerGoals}/${target}) · 奔跑或驾车撞球入网！`,
+        timerText: null,
+        waypoint: new THREE.Vector3(-64, 1, -78),
+        distanceMeters: Math.round(Math.hypot(playerPos.x - -64, playerPos.z - -78)),
+      };
+    }
+
     if (m.type === 'defend') {
-      const target = new THREE.Vector3(10, 4.5, -4); // Front of 第一教学楼
+      const target = new THREE.Vector3(10, 4.5, -4);
       let aliveCount = 0;
       for (const r of this.robots) {
         if (!r.alive) continue;
@@ -451,54 +550,32 @@ export class MissionsAndAtmosphereSystem {
           toTarget.normalize();
           r.pos.addScaledVector(toTarget, 3.6 * dt);
         } else {
-          // Attacking observatory!
           this.observatoryEnergy = Math.max(0, this.observatoryEnergy - 3.2 * dt);
         }
         r.group.position.set(r.pos.x, r.pos.y + Math.sin(t * 4 + r.seed) * 0.35, r.pos.z);
         r.group.lookAt(target);
       }
-
       if (this.observatoryEnergy <= 0) {
-        const failed = m;
         this.cancelMission();
-        callbacks.onMissionFailed(failed, '天文台能量耗尽！');
-        return {
-          active: false,
-          missionId: null,
-          title: '自由探索',
-          detail: '点击地图选择任务',
-          timerText: null,
-          waypoint: null,
-          distanceMeters: null,
-        };
+        callbacks.onMissionFailed(m, '天文台能量耗尽！');
+        return idleView();
       }
-
       if (aliveCount === 0) {
         if (this.defenseWave < 3) {
           this.spawnDefenseWave(this.defenseWave + 1);
           callbacks.onWaveSpawned(this.defenseWave);
         } else {
-          const done = m;
           this.cancelMission();
-          callbacks.onMissionCompleted(done);
-          return {
-            active: false,
-            missionId: null,
-            title: '自由探索',
-            detail: '点击地图选择任务',
-            timerText: null,
-            waypoint: null,
-            distanceMeters: null,
-          };
+          callbacks.onMissionCompleted(m);
+          return idleView();
         }
       }
-
       const nearestRobot = this.robots.find((r) => r.alive);
       return {
         active: true,
         missionId: m.id,
         title: `${m.title} · 第 ${this.defenseWave}/3 波`,
-        detail: `天文台能量 ${Math.round(this.observatoryEnergy)}% · 剩 ${aliveCount} 台机器人 (J 脉冲/火箭)`,
+        detail: `天文台能量 ${Math.round(this.observatoryEnergy)}% · 剩 ${aliveCount} 台机器人`,
         timerText: null,
         waypoint: nearestRobot ? nearestRobot.pos : target,
         distanceMeters: nearestRobot
@@ -507,14 +584,6 @@ export class MissionsAndAtmosphereSystem {
       };
     }
 
-    return {
-      active: false,
-      missionId: null,
-      title: '自由探索',
-      detail: '点击地图选择任务',
-      timerText: null,
-      waypoint: null,
-      distanceMeters: null,
-    };
+    return idleView();
   }
 }

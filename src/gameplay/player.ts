@@ -1,8 +1,8 @@
 import * as THREE from 'three';
+import type { WeaponId } from '../types';
 
 /**
- * 圆润高精细度第三人称校园主角 + 肩扛式火箭筒
- * 使用流畅胶囊与圆柱人体比例（告别生硬方块），保持鸭舌帽、双肩包橙扣、绿灰夹克、瞄具火箭筒造型
+ * 圆润高精细度第三人称校园主角 + 5 武器可视化切换（空手/火箭筒/集束筒/烟花加特林/电磁引力炮）
  */
 export class PlayerAvatar {
   public readonly root = new THREE.Group();
@@ -14,10 +14,15 @@ export class PlayerAvatar {
   private readonly launcherPivot = new THREE.Group();
   private readonly launcherMesh = new THREE.Group();
   private readonly muzzleAnchor = new THREE.Object3D();
+  private matRpgTube!: THREE.MeshStandardMaterial;
+  private matRpgBand!: THREE.MeshStandardMaterial;
+  private matScopeLens!: THREE.MeshStandardMaterial;
 
-  public weaponEquipped = false; // 默认自由探索/驾驶起手，按 2 秒切火箭筒（也支持点开即装备）
+  public weaponId: WeaponId = 'fist';
+  public weaponEquipped = false;
   private equipBlend = 0;
   private recoil = 0;
+  private punchTimer = 0;
   private walkPhase = 0;
 
   constructor() {
@@ -47,6 +52,9 @@ export class PlayerAvatar {
       roughness: 0.12,
       metalness: 0.65,
     });
+    this.matRpgTube = matRpgTube;
+    this.matRpgBand = matRpgBand;
+    this.matScopeLens = matScopeLens;
 
     // Smooth capsule legs (hip at y = 0.88)
     for (const [legGroup, xOff] of [
@@ -214,10 +222,41 @@ export class PlayerAvatar {
     this.launcherMesh.add(this.muzzleAnchor);
   }
 
+  public setWeapon(id: WeaponId): void {
+    this.weaponId = id;
+    this.weaponEquipped = id !== 'fist';
+    if (id === 'rpg') {
+      this.matRpgTube.color.setHex(0x56694a);
+      this.matRpgBand.color.setHex(0xe3ca68);
+      this.matRpgBand.emissive.setHex(0x000000);
+      this.matScopeLens.emissive.setHex(0x0ea5e9);
+    } else if (id === 'cluster') {
+      this.matRpgTube.color.setHex(0x991b1b);
+      this.matRpgBand.color.setHex(0xf97316);
+      this.matRpgBand.emissive.setHex(0x7c2d12);
+      this.matScopeLens.emissive.setHex(0xf59e0b);
+    } else if (id === 'firework') {
+      this.matRpgTube.color.setHex(0xd92d27);
+      this.matRpgBand.color.setHex(0xfacc15);
+      this.matRpgBand.emissive.setHex(0xca8a04);
+      this.matScopeLens.emissive.setHex(0xec4899);
+    } else if (id === 'railgun') {
+      this.matRpgTube.color.setHex(0x1e293b);
+      this.matRpgBand.color.setHex(0x22d3ee);
+      this.matRpgBand.emissive.setHex(0x06b6d4);
+      this.matScopeLens.emissive.setHex(0x00f0ff);
+    }
+  }
+
   public forceHolster(): void {
+    this.weaponId = 'fist';
     this.weaponEquipped = false;
     this.equipBlend = 0;
     this.launcherMesh.visible = false;
+  }
+
+  public triggerPunch(): void {
+    this.punchTimer = 0.28;
   }
 
   public triggerRecoil(): void {
@@ -236,6 +275,11 @@ export class PlayerAvatar {
       this.leftLeg.rotation.x = swing;
       this.rightLeg.rotation.x = -swing;
       this.torsoGroup.position.y = 0.88 + Math.abs(Math.cos(this.walkPhase)) * 0.04;
+    } else if (this.punchTimer > 0) {
+      const p = Math.sin((this.punchTimer / 0.28) * Math.PI);
+      this.rightArm.rotation.x = 1.65 * p;
+      this.rightArm.rotation.z = -0.15;
+      this.leftArm.rotation.x = -0.35 * p;
     } else {
       this.leftLeg.rotation.x *= 0.82;
       this.rightLeg.rotation.x *= 0.82;
@@ -245,6 +289,7 @@ export class PlayerAvatar {
     const targetEquip = this.weaponEquipped ? 1 : 0;
     this.equipBlend = THREE.MathUtils.lerp(this.equipBlend, targetEquip, Math.min(1, dt * 11));
     this.recoil = Math.max(0, this.recoil - dt * 5.5);
+    this.punchTimer = Math.max(0, this.punchTimer - dt);
 
     // Hide launcher neatly when holstered in explore mode, or show stowed diagonally on back
     this.launcherMesh.visible = this.equipBlend > 0.03;
@@ -264,6 +309,11 @@ export class PlayerAvatar {
       this.rightArm.rotation.z = -0.1;
       this.leftArm.rotation.x = THREE.MathUtils.lerp(this.leftArm.rotation.x, 1.15 + clampedPitch * 0.4, 0.25);
       this.leftArm.rotation.z = 0.4;
+    } else if (this.punchTimer > 0) {
+      const p = Math.sin((this.punchTimer / 0.28) * Math.PI);
+      this.rightArm.rotation.x = 1.65 * p;
+      this.rightArm.rotation.z = -0.15;
+      this.leftArm.rotation.x = -0.35 * p;
     } else {
       const armSwing = speed > 0.2 ? Math.sin(this.walkPhase) * 0.48 : 0;
       this.rightArm.rotation.x = THREE.MathUtils.lerp(this.rightArm.rotation.x, -armSwing, 0.22);

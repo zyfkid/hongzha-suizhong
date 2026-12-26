@@ -11,6 +11,7 @@ import {
   makeStadiumBannerTexture,
   makeStadiumFieldTexture,
   makeTileWallTexture,
+  makeZebraCrossingTexture,
 } from '../engine/textures';
 import { CAMPUS_LANDMARKS, CAMPUS_RAMPS } from './campusData';
 
@@ -1117,6 +1118,14 @@ function buildLabBuilding(
   addBox(g, 21.4, 0.3, 12.0, matDarkRoof, 0, 13.55, 0);
   addWindowGrid(g, 7, 4, 18.2, 2.2, 3.2, 1.75, 1.55, 6.48, matWin, matCream, 1);
   addWindowGrid(g, 7, 4, 18.2, 2.2, 3.2, 1.75, 1.55, -6.48, matWin, matCream, -1);
+  // Detailed end-wall windows on West/East gable sides (visible from Central Square!)
+  for (const side of [-1, 1]) {
+    for (let fl = 0; fl < 4; fl++) {
+      for (const wz of [-3.2, 0, 3.2]) {
+        addBox(g, 0.24, 1.55, 1.7, matWin, side * 11.12, 2.2 + fl * 3.2, wz);
+      }
+    }
+  }
 
   const sign = makeSignTexture({
     lines: ['实 验 楼'],
@@ -1237,6 +1246,14 @@ function buildDormBlock(
   const cols = Math.floor(w / 2.8);
   addWindowGrid(g, cols, 5, w - 3.6, 2.0, 2.9, 1.55, 1.48, d / 2 + 0.04, matWin, matTrim, 1);
   addWindowGrid(g, cols, 5, w - 3.6, 2.0, 2.9, 1.55, 1.48, -d / 2 - 0.04, matWin, matTrim, -1);
+  // End-wall stairwell windows so side silhouettes look authentic
+  for (const side of [-1, 1]) {
+    for (let fl = 0; fl < 5; fl++) {
+      for (const wz of [-2.2, 2.2]) {
+        addBox(g, 0.24, 1.45, 1.5, matWin, side * (w / 2 + 0.08), 2.0 + fl * 2.9, wz);
+      }
+    }
+  }
 
   for (let fl = 1; fl < 5; fl++) {
     addBox(g, w - 0.8, 0.85, 0.3, matTrim, 0, fl * 2.9 + 0.45, d / 2 + 0.24);
@@ -1444,6 +1461,50 @@ function buildGroundAndSurroundings(
     r.position.set(rx, 0.026, rz);
     r.receiveShadow = true;
     g.add(r);
+  }
+
+  // Zebra Crosswalks at key campus intersections & Campus Speed Limit Signs!
+  const zebraTex = makeZebraCrossingTexture();
+  const matZebra = new THREE.MeshStandardMaterial({ map: zebraTex, transparent: true, roughness: 0.85 });
+  const zebraSpots: Array<[number, number, number]> = [
+    [-26, 12.5, 0],
+    [-26, 23.5, 0],
+    [42, 12.5, 0],
+    [42, 23.5, 0],
+    [-20, 18, Math.PI / 2],
+    [36, 18, Math.PI / 2],
+    [-36, 54, 0],
+    [-68, -16, Math.PI / 2],
+  ];
+  for (const [zx, zz, rot] of zebraSpots) {
+    const zMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.8), matZebra);
+    zMesh.rotation.x = -Math.PI / 2;
+    zMesh.rotation.z = rot;
+    zMesh.position.set(zx, 0.042, zz);
+    g.add(zMesh);
+  }
+
+  const limitTex = makeSignTexture({
+    lines: ['限速 20', '慢行避让'],
+    width: 192,
+    height: 192,
+    bg: '#ffffff',
+    color: '#dc2626',
+    borderColor: '#dc2626',
+    fontSize: 42,
+    fontFamily: '"Microsoft YaHei", sans-serif',
+  });
+  const limitSpots: Array<[number, number, number]> = [
+    [-21.2, 13.4, 0],
+    [37.2, 13.4, 0],
+    [-30.5, 53, 0],
+    [-66, -11.5, Math.PI / 2],
+  ];
+  for (const [sx, sz, srot] of limitSpots) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.7, 8), matSilver);
+    pole.position.set(sx, 1.35, sz);
+    g.add(pole);
+    addSignPlane(g, 0.85, 0.85, limitTex, sx, 2.75, sz, srot, false);
   }
 
   // ===== 4 Stunt Jump Ramps (校园飞车跳台!) =====

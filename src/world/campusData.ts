@@ -1,4 +1,12 @@
-import type { CarPaintOption, JumpRampSpec, LandmarkSpec, MissionSpec } from '../types';
+import type {
+  CarPaintOption,
+  JumpRampSpec,
+  LandmarkSpec,
+  MissionSpec,
+  NeonOption,
+  RadioStationSpec,
+  WeaponSpec,
+} from '../types';
 
 /**
  * 江西省遂川中学（川江路12号·泉江河畔）16处实景地标建筑规划表
@@ -353,6 +361,115 @@ export const CAR_PAINTS: CarPaintOption[] = [
 ];
 
 /**
+ * 车库 6 款底盘霓虹灯（夜晚与晚霞兜风最炫！）
+ */
+export const NEON_OPTIONS: NeonOption[] = [
+  { id: 'none', name: '关闭霓虹', hex: 0x000000, cssColor: '#334155', price: 0 },
+  { id: 'cyan', name: '泉江赛博蓝', hex: 0x00f0ff, cssColor: '#00f0ff', price: 120 },
+  { id: 'magenta', name: '罪恶都市粉', hex: 0xff2bd6, cssColor: '#ff2bd6', price: 120 },
+  { id: 'gold', name: '遂川金桔金', hex: 0xfacc15, cssColor: '#facc15', price: 120 },
+  { id: 'emerald', name: '毒液荧光绿', hex: 0x22ff88, cssColor: '#22ff88', price: 120 },
+  { id: 'crimson', name: '烈焰赤红', hex: 0xff2a3c, cssColor: '#ff2a3c', price: 120 },
+];
+
+/**
+ * 5 大 GTA 武器轮盘配置
+ */
+export const WEAPON_SPECS: WeaponSpec[] = [
+  {
+    id: 'fist',
+    key: '1',
+    name: '徒手冲刺',
+    shortName: '徒手',
+    icon: '✊',
+    desc: '自由跑酷探索、徒手击飞路障与踢球，轻松上下车。',
+    cooldown: 0.3,
+  },
+  {
+    id: 'rpg',
+    key: '2',
+    name: '遂中火箭筒',
+    shortName: '火箭筒',
+    icon: '🚀',
+    desc: '经典高爆火箭弹，精准留下墙面焦黑爆坑并炸塌大楼！',
+    cooldown: 0.42,
+  },
+  {
+    id: 'cluster',
+    key: '3',
+    name: '集束轰炸筒',
+    shortName: '集束弹',
+    icon: '💥',
+    desc: '空中自动分裂 4 枚高爆子母弹，大范围洗地拆楼！',
+    cooldown: 0.68,
+  },
+  {
+    id: 'firework',
+    key: '4',
+    name: '烟花加特林',
+    shortName: '烟花炮',
+    icon: '🎆',
+    desc: '高射速炫彩礼花迫击炮，漫天烟花爆炸还能震飞路障和机器人！',
+    cooldown: 0.22,
+  },
+  {
+    id: 'railgun',
+    key: '5',
+    name: '电磁引力炮',
+    shortName: '电磁炮',
+    icon: '⚡',
+    desc: '瞬发高能电磁光束，一击瘫痪巡逻车/无人机并轰飞机器人！',
+    cooldown: 0.52,
+  },
+];
+
+/**
+ * 车载《遂中校园广播 FM》电台列表（程序化 Web Audio 实时合成）
+ */
+export const RADIO_STATIONS: RadioStationSpec[] = [
+  { id: 'rock', freq: 'FM 93.8', name: '遂中摇滚电台', track: '泉江高速狂飙 · Synth Rock', bpm: 132 },
+  { id: 'lofi', freq: 'FM 101.2', name: '晚自习 Lo-Fi', track: '银杏落日与晚风 · Chill Keys', bpm: 84 },
+  { id: 'chip', freq: 'FM 88.5', name: '课间操电音', track: '青春像素脉冲 · Retro Beats', bpm: 122 },
+  { id: 'off', freq: 'OFF', name: '关闭电台', track: '仅保留引擎与校园环境音', bpm: 0 },
+];
+
+/**
+ * 遂中改车行（GTA Pay 'n' Spray：驶入瞬间免费修车 + 随机酷炫换漆 + 清零通缉星级！）
+ */
+export const PAY_N_SPRAY_POS = { x: -54, z: 24, rotY: 0 };
+
+/**
+ * 可进入 3D 室内传送光圈（高三教室 / 学生大食堂）
+ */
+export const INDOOR_PORTALS = {
+  classroom: { x: 7.4, z: -4, label: 'E 进入【第一教学楼 · 高三(1)班】' },
+  canteen: { x: 56.5, z: 12, label: 'E 进入【学生大食堂 · 干饭大厅】' },
+};
+
+/**
+ * 校园路边自动售货机（按 E 花 15 金币买狗牯脑冰红茶回满生命与体力）
+ */
+export const VENDING_SPOTS: Array<{ x: number; z: number; rotY: number; label: string }> = [
+  { x: 5.5, z: 9.2, rotY: -Math.PI / 2, label: '升旗广场售货机' },
+  { x: -29, z: 46, rotY: Math.PI / 2, label: '图书馆门口售货机' },
+  { x: 46, z: -26, rotY: -Math.PI / 2, label: '江畔宿舍售货机' },
+  { x: -50, z: -48, rotY: 0, label: '操场看台售货机' },
+];
+
+/**
+ * AI 遂中校巴环校巡航路径点（严格避开全部 16 栋建筑碰撞箱）
+ */
+export const BUS_LOOP_WAYPOINTS: Array<[number, number]> = [
+  [40, 18],
+  [0, 18],
+  [-48, 18],
+  [-48, -18],
+  [-24, -24],
+  [12, -26],
+  [40, -26],
+];
+
+/**
  * 4 座校园飞车特技跳台（驾车飞跃 +60 金币）
  */
 export const CAMPUS_RAMPS: JumpRampSpec[] = [
@@ -384,7 +501,7 @@ export const CAMPUS_STARS: Array<{ id: string; label: string; x: number; y: numb
 ];
 
 /**
- * 5 大遂中特色校园任务
+ * 8 大 GTA 风格遂中特色任务（菜单可接，也可直接走进校园实地彩色光环触发！）
  */
 export const CAMPUS_MISSIONS: MissionSpec[] = [
   {
@@ -395,7 +512,9 @@ export const CAMPUS_MISSIONS: MissionSpec[] = [
     type: 'drive_rings',
     startPos: [-8, 0, 12],
     startYaw: Math.PI / 2,
-    needCar: true,
+    triggerPos: [-12, 11],
+    triggerColor: 0xfacc15,
+    needVehicle: 'sports',
     checkpoints: [
       { x: -26, z: 16, label: '图书馆大道' },
       { x: -26, z: -16, label: '古樟林路口' },
@@ -413,7 +532,9 @@ export const CAMPUS_MISSIONS: MissionSpec[] = [
     timeLimit: 90,
     startPos: [-36, 0, 78],
     startYaw: 0,
-    needCar: true,
+    triggerPos: [-36, 52],
+    triggerColor: 0x38bdf8,
+    needVehicle: 'sports',
     checkpoints: [
       { x: -36, z: 50, label: '新南大门广场' },
       { x: -4, z: 18, label: '中心大道' },
@@ -434,6 +555,9 @@ export const CAMPUS_MISSIONS: MissionSpec[] = [
     timeLimit: 75,
     startPos: [54, 0, 12],
     startYaw: 0,
+    triggerPos: [53, 18],
+    triggerColor: 0x2dd4bf,
+    needVehicle: 'scooter',
     checkpoints: [
       { x: 60, z: -30, label: '红砖宿舍楼下' },
       { x: 28, z: -34, label: '浅蓝宿舍楼' },
@@ -443,21 +567,69 @@ export const CAMPUS_MISSIONS: MissionSpec[] = [
   {
     id: 'evade-patrol',
     title: '甩掉教导处',
-    shortDesc: '3星警戒启动！用漂移、氮气和 J 键 EMP 脉冲甩开巡逻机坚持 25 秒！',
+    shortDesc: '3 星警车通缉启动！漂移飙车或冲进西区 Pay\'n\'Spray 改车行甩开追捕坚持 25 秒！',
     reward: 500,
     type: 'evade',
     timeLimit: 25,
-    startPos: [42, 0, 4],
+    startPos: [40, 0, 4],
     startYaw: 0,
-    needCar: true,
+    triggerPos: [40, 4],
+    triggerColor: 0xef4444,
+    needVehicle: 'sports',
   },
   {
     id: 'defend-observatory',
     title: '保卫天文台',
-    shortDesc: '失控巡逻机器人正在围攻第一教学楼天文台！用 J 键 EMP 脉冲或火箭筒击毁 3 波机器人！',
+    shortDesc: '失控机器人围攻第一教学楼！用电磁炮(5)、烟花炮(4)、火箭筒(2)或 J 脉冲击毁 3 波！',
     reward: 600,
     type: 'defend',
     startPos: [-8, 0, -4],
     startYaw: -Math.PI / 2,
+    triggerPos: [-2, -13],
+    triggerColor: 0xf97316,
+  },
+  {
+    id: 'bus-escape',
+    title: '校巴大逃亡',
+    shortDesc: '驾驶重型黄白「遂中校巴」，沿校园环路接齐 4 站放学同学冲出新南大门！',
+    reward: 420,
+    type: 'bus_run',
+    timeLimit: 95,
+    startPos: [-64, 0, -16],
+    startYaw: -Math.PI / 2,
+    triggerPos: [-64, -16],
+    triggerColor: 0xeab308,
+    needVehicle: 'bus',
+    checkpoints: [
+      { x: -16, z: -24, label: '古樟林站' },
+      { x: 40, z: -24, label: '实验楼东站' },
+      { x: 40, z: 18, label: '大食堂南站' },
+      { x: -36, z: 54, label: '新南大门冲刺点' },
+    ],
+  },
+  {
+    id: 'street-rampage',
+    title: '街头爆破狂欢',
+    shortDesc: 'GTA 经典狂欢模式！75 秒内用火箭筒或集束弹炸塌任意 3 栋校园大楼！',
+    reward: 550,
+    type: 'rampage',
+    timeLimit: 75,
+    startPos: [-14, 0, 46],
+    startYaw: 0,
+    triggerPos: [-14, 44],
+    triggerColor: 0xec4899,
+    targetCount: 3,
+  },
+  {
+    id: 'soccer-king',
+    title: '绿茵射门王',
+    shortDesc: '在 400 米标准足球场用奔跑或跑车把物理足球攻入左右球门 3 次，赢取遂中球王奖！',
+    reward: 350,
+    type: 'soccer',
+    startPos: [-52, 0, -78],
+    startYaw: Math.PI / 2,
+    triggerPos: [-46, -72],
+    triggerColor: 0x22c55e,
+    targetCount: 3,
   },
 ];

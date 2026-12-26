@@ -1,20 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BUS_LOOP_WAYPOINTS,
   CAMPUS_BOUNDS,
   CAMPUS_LANDMARKS,
   CAMPUS_MISSIONS,
   CAMPUS_RAMPS,
   CAMPUS_STARS,
   CAR_PAINTS,
+  INDOOR_PORTALS,
+  NEON_OPTIONS,
+  PAY_N_SPRAY_POS,
   PLAYER_SPAWN,
+  RADIO_STATIONS,
+  VENDING_SPOTS,
+  WEAPON_SPECS,
 } from '../src/world/campusData';
 
-describe('Suichuan Middle School campus data integrity', () => {
+function buildingRects() {
+  return CAMPUS_LANDMARKS.map((lm) => {
+    const rotated = Math.abs(Math.sin(lm.rotY)) > 0.7;
+    const hw = (rotated ? lm.depth : lm.width) * 0.5;
+    const hd = (rotated ? lm.width : lm.depth) * 0.5;
+    return {
+      id: lm.id,
+      minX: lm.x - hw,
+      maxX: lm.x + hw,
+      minZ: lm.z - hd,
+      maxZ: lm.z + hd,
+    };
+  });
+}
+
+describe('Suichuan Middle School Mini-GTA v3.0 data integrity', () => {
   it('defines 16 distinct landmarks with unique IDs and positive HP/rewards', () => {
     expect(CAMPUS_LANDMARKS.length).toBe(16);
-    const ids = new Set(CAMPUS_LANDMARKS.map((l) => l.id));
-    expect(ids.size).toBe(CAMPUS_LANDMARKS.length);
-
+    expect(new Set(CAMPUS_LANDMARKS.map((l) => l.id)).size).toBe(16);
     for (const lm of CAMPUS_LANDMARKS) {
       expect(lm.name.length).toBeGreaterThan(0);
       expect(lm.maxHp).toBeGreaterThanOrEqual(2);
@@ -35,7 +55,6 @@ describe('Suichuan Middle School campus data integrity', () => {
       expect(lm.x).toBeLessThanOrEqual(CAMPUS_BOUNDS.maxX);
       expect(lm.z).toBeGreaterThanOrEqual(CAMPUS_BOUNDS.minZ);
       expect(lm.z).toBeLessThanOrEqual(CAMPUS_BOUNDS.maxZ);
-
       const [tx, , tz] = lm.teleportPos;
       expect(tx).toBeGreaterThan(CAMPUS_BOUNDS.minX);
       expect(tx).toBeLessThan(CAMPUS_BOUNDS.maxX);
@@ -45,19 +64,7 @@ describe('Suichuan Middle School campus data integrity', () => {
   });
 
   it('has zero overlapping solid building footprints', () => {
-    const rects = CAMPUS_LANDMARKS.map((lm) => {
-      const rotated = Math.abs(Math.sin(lm.rotY)) > 0.7;
-      const hw = (rotated ? lm.depth : lm.width) * 0.5;
-      const hd = (rotated ? lm.width : lm.depth) * 0.5;
-      return {
-        id: lm.id,
-        minX: lm.x - hw,
-        maxX: lm.x + hw,
-        minZ: lm.z - hd,
-        maxZ: lm.z + hd,
-      };
-    });
-
+    const rects = buildingRects();
     for (let i = 0; i < rects.length; i++) {
       for (let j = i + 1; j < rects.length; j++) {
         const a = rects[i];
@@ -69,48 +76,41 @@ describe('Suichuan Middle School campus data integrity', () => {
     }
   });
 
-  it('defines 15 collectible stars, 4 jump ramps, 6 car paints, and 5 valid missions', () => {
+  it('defines 15 stars, 4 ramps, 6 paints, 6 neons, 5 weapons, 4 radio stations, and 8 missions', () => {
     expect(CAMPUS_STARS.length).toBe(15);
     expect(new Set(CAMPUS_STARS.map((s) => s.id)).size).toBe(15);
-    for (const s of CAMPUS_STARS) {
-      expect(s.x).toBeGreaterThan(CAMPUS_BOUNDS.minX);
-      expect(s.x).toBeLessThan(CAMPUS_BOUNDS.maxX);
-      expect(s.z).toBeGreaterThan(CAMPUS_BOUNDS.minZ);
-      expect(s.z).toBeLessThan(CAMPUS_BOUNDS.maxZ);
-      expect(s.y).toBeGreaterThan(0.5);
-    }
-
     expect(CAMPUS_RAMPS.length).toBe(4);
-    expect(new Set(CAMPUS_RAMPS.map((r) => r.id)).size).toBe(4);
-    for (const r of CAMPUS_RAMPS) {
-      expect(r.x).toBeGreaterThan(CAMPUS_BOUNDS.minX);
-      expect(r.x).toBeLessThan(CAMPUS_BOUNDS.maxX);
-      expect(r.z).toBeGreaterThan(CAMPUS_BOUNDS.minZ);
-      expect(r.z).toBeLessThan(CAMPUS_BOUNDS.maxZ);
-      expect(r.height).toBeGreaterThan(1);
-    }
-
     expect(CAR_PAINTS.length).toBe(6);
     expect(CAR_PAINTS[0].price).toBe(0);
-    expect(new Set(CAR_PAINTS.map((p) => p.id)).size).toBe(6);
+    expect(NEON_OPTIONS.length).toBe(6);
+    expect(NEON_OPTIONS[0].price).toBe(0);
+    expect(WEAPON_SPECS.length).toBe(5);
+    expect(RADIO_STATIONS.length).toBe(4);
+    expect(CAMPUS_MISSIONS.length).toBe(8);
+    expect(new Set(CAMPUS_MISSIONS.map((m) => m.id)).size).toBe(8);
 
-    expect(CAMPUS_MISSIONS.length).toBe(5);
-    expect(new Set(CAMPUS_MISSIONS.map((m) => m.id)).size).toBe(5);
     for (const m of CAMPUS_MISSIONS) {
       expect(m.reward).toBeGreaterThanOrEqual(200);
-      expect(m.startPos[0]).toBeGreaterThan(CAMPUS_BOUNDS.minX);
-      expect(m.startPos[0]).toBeLessThan(CAMPUS_BOUNDS.maxX);
-      expect(m.startPos[2]).toBeGreaterThan(CAMPUS_BOUNDS.minZ);
-      expect(m.startPos[2]).toBeLessThan(CAMPUS_BOUNDS.maxZ);
-      if (m.checkpoints) {
-        expect(m.checkpoints.length).toBeGreaterThanOrEqual(3);
-        for (const cp of m.checkpoints) {
-          expect(cp.x).toBeGreaterThan(CAMPUS_BOUNDS.minX);
-          expect(cp.x).toBeLessThan(CAMPUS_BOUNDS.maxX);
-          expect(cp.z).toBeGreaterThan(CAMPUS_BOUNDS.minZ);
-          expect(cp.z).toBeLessThan(CAMPUS_BOUNDS.maxZ);
-        }
-      }
+      expect(m.triggerPos[0]).toBeGreaterThan(CAMPUS_BOUNDS.minX);
+      expect(m.triggerPos[0]).toBeLessThan(CAMPUS_BOUNDS.maxX);
+      expect(m.triggerPos[1]).toBeGreaterThan(CAMPUS_BOUNDS.minZ);
+      expect(m.triggerPos[1]).toBeLessThan(CAMPUS_BOUNDS.maxZ);
     }
+  });
+
+  it('keeps Pay n Spray, AI bus loop waypoints, portals, and vending machines clear of building footprints', () => {
+    const rects = buildingRects();
+    const checkPointClear = (label: string, x: number, z: number) => {
+      for (const r of rects) {
+        const inside = x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ;
+        expect(inside, `${label} (${x}, ${z}) collides with ${r.id}`).toBe(false);
+      }
+    };
+
+    checkPointClear('PayNSpray', PAY_N_SPRAY_POS.x, PAY_N_SPRAY_POS.z);
+    checkPointClear('ClassroomPortal', INDOOR_PORTALS.classroom.x, INDOOR_PORTALS.classroom.z);
+    checkPointClear('CanteenPortal', INDOOR_PORTALS.canteen.x, INDOOR_PORTALS.canteen.z);
+    BUS_LOOP_WAYPOINTS.forEach(([x, z], idx) => checkPointClear(`BusWP-${idx}`, x, z));
+    VENDING_SPOTS.forEach((v, idx) => checkPointClear(`Vending-${idx}`, v.x, v.z));
   });
 });

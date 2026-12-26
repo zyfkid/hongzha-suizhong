@@ -490,9 +490,9 @@ export function makeBasketballCourtTexture(): THREE.CanvasTexture {
 }
 
 /**
- * 四大季节/天色无缝 360° 天空穹顶纹理（晴空 / 樱花春景 / 瑞雪冬景 / 晚自习星空）
+ * 五大季节/天色无缝 360° 天空穹顶纹理（晴空 / 樱花春景 / 罪恶都市晚霞 / 瑞雪冬景 / 晚自习星空）
  */
-export function makeSkyTexture(mode: 'day' | 'sakura' | 'snow' | 'night'): THREE.CanvasTexture {
+export function makeSkyTexture(mode: 'day' | 'sakura' | 'sunset' | 'snow' | 'night'): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(2048, 1024);
   const grad = ctx.createLinearGradient(0, 0, 0, 1024);
 
@@ -508,6 +508,13 @@ export function makeSkyTexture(mode: 'day' | 'sakura' | 'snow' | 'night'): THREE
     grad.addColorStop(0.54, '#d9b5d4');
     grad.addColorStop(0.7, '#f7d6df');
     grad.addColorStop(1.0, '#fcebf0');
+  } else if (mode === 'sunset') {
+    grad.addColorStop(0.0, '#1e1b4b');
+    grad.addColorStop(0.28, '#5b216b');
+    grad.addColorStop(0.5, '#c2416b');
+    grad.addColorStop(0.68, '#f97316');
+    grad.addColorStop(0.84, '#fcd34d');
+    grad.addColorStop(1.0, '#fde68a');
   } else if (mode === 'snow') {
     grad.addColorStop(0.0, '#5d738d');
     grad.addColorStop(0.35, '#889db3');
@@ -522,6 +529,18 @@ export function makeSkyTexture(mode: 'day' | 'sakura' | 'snow' | 'night'): THREE
   }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 2048, 1024);
+
+  if (mode === 'sunset') {
+    // Glowing Vice-City retro sun disk near horizon
+    const sunG = ctx.createRadialGradient(480, 560, 12, 480, 560, 160);
+    sunG.addColorStop(0, 'rgba(255, 248, 196, 0.98)');
+    sunG.addColorStop(0.35, 'rgba(253, 186, 116, 0.75)');
+    sunG.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    ctx.fillStyle = sunG;
+    ctx.beginPath();
+    ctx.arc(480, 560, 160, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   if (mode === 'night') {
     let seed = 1337;
@@ -570,6 +589,10 @@ export function makeSkyTexture(mode: 'day' | 'sakura' | 'snow' | 'night'): THREE
             rg.addColorStop(0, 'rgba(255, 245, 248, 0.88)');
             rg.addColorStop(0.58, 'rgba(255, 224, 236, 0.48)');
             rg.addColorStop(1, 'rgba(255, 224, 236, 0)');
+          } else if (mode === 'sunset') {
+            rg.addColorStop(0, 'rgba(255, 210, 150, 0.85)');
+            rg.addColorStop(0.58, 'rgba(232, 112, 146, 0.46)');
+            rg.addColorStop(1, 'rgba(232, 112, 146, 0)');
           } else {
             rg.addColorStop(0, 'rgba(240, 246, 252, 0.78)');
             rg.addColorStop(0.58, 'rgba(215, 226, 238, 0.45)');
@@ -778,6 +801,74 @@ export function makeTerrazzoFloorTexture(repeatX = 6, repeatY = 6): THREE.Canvas
     ctx.beginPath();
     ctx.moveTo(0, p);
     ctx.lineTo(256, p);
+    ctx.stroke();
+  }
+  return finalizeTexture(canvas, repeatX, repeatY);
+}
+
+
+/**
+ * 斑马线人行横道纹理
+ */
+export function makeZebraCrossingTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
+  for (let i = 0; i < 6; i++) {
+    ctx.fillRect(18, 14 + i * 40, 220, 24);
+  }
+  return finalizeTexture(canvas);
+}
+
+/**
+ * 黑白五边形足球纹理
+ */
+export function makeSoccerBallTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(256, 128);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.fillStyle = '#18181b';
+  const spots: Array<[number, number, number]> = [
+    [32, 32, 15], [96, 32, 15], [160, 32, 15], [224, 32, 15],
+    [64, 88, 15], [128, 88, 15], [192, 88, 15], [0, 88, 15], [256, 88, 15],
+  ];
+  for (const [cx, cy, r] of spots) {
+    ctx.beginPath();
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  return finalizeTexture(canvas);
+}
+
+/**
+ * 学生大食堂格子防滑地砖纹理
+ */
+export function makeCanteenFloorTexture(repeatX = 8, repeatY = 8): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(256, 256);
+  const sz = 64;
+  for (let y = 0; y < 4; y++) {
+    for (let x = 0; x < 4; x++) {
+      ctx.fillStyle = (x + y) % 2 === 0 ? '#eef2f0' : '#dce7e3';
+      ctx.fillRect(x * sz, y * sz, sz, sz);
+    }
+  }
+  ctx.strokeStyle = 'rgba(100,116,139,0.22)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 256; i += sz) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 256);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(256, i);
     ctx.stroke();
   }
   return finalizeTexture(canvas, repeatX, repeatY);
